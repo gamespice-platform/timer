@@ -112,16 +112,14 @@ var pause_max_speed: float = 0.5
 
 ## Zones the player was inside on the previous tick, by id.
 var _inside: Dictionary[int, GSTimerZone] = {}
-## The other half of [member _inside]'s double buffer: refilled and swapped every tick, never handed out.
-var _inside_next: Dictionary[int, GSTimerZone] = {}
+var _inside_next: Dictionary[int, GSTimerZone] = {}  ## [member _inside]'s double buffer; never handed out.
 
 ## Zones entered on this tick. Rebuilt every tick by [method _diff_membership].
 var _entered: Array[GSTimerZone] = []
 
 ## The "while inside" zones in force, by kind. Rebuilt only when the set changes.
 var _effects: Dictionary[int, GSTimerZone] = {}
-## Scratch for [method _rebuild_effects]; copied into [member _effects] only when the set changes,
-## because [method active_effects] hands [member _effects] out.
+## Scratch for [method _rebuild_effects]; copied only on change, since [method active_effects] hands [member _effects] out.
 var _effects_next: Dictionary[int, GSTimerZone] = {}
 
 ## Reused per-tick scratch, so a tick allocates nothing.
@@ -329,8 +327,7 @@ func _carry(sample: GSTimerSample) -> void:
 
 
 func _diff_membership(current: Array[GSTimerZone]) -> void:
-	var now := _inside_next
-	now.clear()
+	var now := _inside_next; now.clear()
 
 	_entered.clear()
 
@@ -349,24 +346,16 @@ func _diff_membership(current: Array[GSTimerZone]) -> void:
 
 
 func _rebuild_effects(current: Array[GSTimerZone]) -> void:
-	var next := _effects_next
-	next.clear()
+	var next := _effects_next; next.clear()
 
 	for zone in current:
 		if zone.kind in EFFECT_KINDS:
 			# Last one wins on a tie, i.e. the highest id: a mapper correcting a volume by drawing a new one over it gets the new one.
 			next[zone.kind] = zone
 
-	if next.size() != _effects.size():
+	if next != _effects:  # contents: same kinds to the same zones
 		_effects = next.duplicate()  # perf-lint: allow alloc only when the effect set changes
 		effects_changed.emit()
-		return
-
-	for kind in next:
-		if _effects.get(kind) != next[kind]:
-			_effects = next.duplicate()  # perf-lint: allow alloc only when the effect set changes
-			effects_changed.emit()
-			return
 
 
 ## The "while you are inside this" zones in force, by [enum GSTimerZone.Kind].
