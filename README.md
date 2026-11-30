@@ -1,4 +1,4 @@
-[![Timer - GameSpice addon](docs/banner.png)](https://moddingcommunity.com/a/12-gs-timer)
+[![Timer - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/timer/main/docs/banner.png)](https://moddingcommunity.com/a/12-gs-timer)
 
 Speedrun timers for Godot 4: bunny-hop, surf, KZ and anything else run against the clock. Zones a mapper draws, tracks and bonuses, stages and splits, styles, replays, records and leaderboards.
 
