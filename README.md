@@ -6,12 +6,32 @@ This GameSpice addon is MIT licensed and built with Claude Code. Three headless 
 
 Time is counted in ticks with sub-tick zone crossings, so a run set on a 64 Hz server is comparable with one set on a 128 Hz server. That lets two servers share a records table. It works in 2D as well as 3D.
 
-## Install
+## What it does
+
+| Feature | State |
+| --- | --- |
+| Zones a mapper draws: start, end, stage, checkpoint, teleport, speed limit, gravity and more | Works |
+| Tracks: a main route and numbered bonuses, each with its own records | Works |
+| Styles: sideways, half-sideways, backwards, low gravity, prebhop | Works |
+| Replays, quantised and delta-encoded | Works |
+| Records in memory, JSON or SQL (SQLite, PostgreSQL, MySQL) | Works |
+| Rankings: `curve`, `tiered`, `placement` | Works |
+| Dropped run kept for `resume_seconds` | Works |
+| Practice checkpoints (`+cp`, `+tp`) | Works |
+| HUD: clock, split, speedometer, strafe statistics, record | Works |
+| 2D support | Works |
+
+## Install / Getting started
 
 1. Get [Godot 4.7](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_timer/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-timer in *Project > Project Settings > Plugins*.
 
 Only GameSpice Core is required. [GameSpice Player Controller](https://github.com/gamespice-platform/player-controller), GameSpice Net and GameSpice Server are optional.
+
+```bash
+git clone https://github.com/gamespice-platform/timer
+cp -r timer/addons/gs_timer your-project/addons/   # then enable the plugin; copy gs_core too
+```
 
 ## Use
 
@@ -94,6 +114,16 @@ Height is added above the marked corners for you. For 2D, pass `Vector3(x, y, 0)
 Import the project once, then run `timer_selftest.tscn`, `timer_2d_selftest.tscn` and `timer_records_selftest.tscn` in `examples/` headless with Godot. `../gs-sql/tools/test_live.sh . res://examples/timer_sql_live.tscn` runs the SQL store against real databases.
 
 More in [docs/](docs/README.md): the design reasoning, what each refusal in `can_record` defends against, and [history](docs/history.md).
+
+## Documentation
+
+- [`docs/hud.md`](docs/hud.md): The HUD.
+- [`docs/rationale.md`](docs/rationale.md): Rationale moved out of code comments.
+- [`docs/records.md`](docs/records.md): Records, points and the manager.
+- [`docs/replays.md`](docs/replays.md): Replays.
+- [`docs/testing.md`](docs/testing.md): Testing.
+- [`docs/timing.md`](docs/timing.md): Timing.
+- [`docs/zones.md`](docs/zones.md): Zones, stages and practice.
 
 ## Used by
 
