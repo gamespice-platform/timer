@@ -19,6 +19,21 @@ Three details in the painter are each a bug that would otherwise be found in pro
 
 `GSTimerTrack` is 0 for the main route and 1 and up for bonuses, with no upper limit (1..8 is only the community numbering, `BONUS_LAST`/`COUNT`; on the wire tracks 0..14 keep the 4-bit field and larger ones escape to a 31-bit one). `GSTimerTrack.parse` returns -1 for an unknown track rather than falling back to the main one.
 
+## The in-game zone editor
+
+`GSTimerZoneEditor` is a node a game adds for an admin: the player's own view aims, a key marks, the zone is drawn live, and every `GSTimerZone` kind is edited with its parameters. It is split so another editor can drive the same edits without this UI:
+
+| Class | What |
+| --- | --- |
+| `GSTimerZoneEditSession` | the set being edited: add, replace, remove, undo, redo, revert, save (`save_dir` / `save_path_fn`), and `read_zone`, which clamps a zone that came from a client |
+| `GSTimerZoneTool` | no UI: crosshair placement on a 16-unit snap, draw, move, resize, nudge, pick, per-kind `parameters()` / `set_param` |
+| `GSTimerZoneOutlines` | the boxes in the world, colour per kind |
+| `GSTimerZoneSync` | a set and single operations as bytes, chunked for a game's own transport |
+| `GSTimerZoneHost` | the server's half: permission, apply, send the set to whoever asked, again on each change |
+| `GSTimerZoneEditor`, `ui/GSTimerZoneMenu` | the facade and the standalone menu |
+
+A game gives it `manager` (the `GSTimerManager`, whose `set_zones` applies a change live). Online it gives the client's editor a `send_fn(bytes)`, passes what arrives to `receive_chunk`, and calls `request_sync()` once the map is loaded (`adopt(zones)` first, so there is something to see). The server keeps a `GSTimerZoneHost`, sets its `may_edit_fn(peer_id)` and `send_fn(peer_id, bytes)`, and passes it each client's bytes (`receive`, `forget`). Without `may_edit_fn` nobody may edit; the addon has no transport and no idea who an admin is. Nothing needs a republish.
+
 ## Checking a zone file
 
 - **`GSTimerZoneSet.problems()` returns every problem**, not the first: a mapper with forty zones wants the list. It refuses a painter's save.

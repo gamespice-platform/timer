@@ -1,13 +1,13 @@
-extends "selftest/thin_zone_checks.gd"
+extends "selftest/zone_edit_checks.gd"
 
 ## Proves the timer does what a leaderboard depends on; exits non-zero on any failure.
 ## Run: [code]godot --headless --path . res://examples/timer_selftest.tscn[/code]. The most important check is [method _test_tickrate_agreement]; the runs are synthetic, along a straight line.
 
-const CHECKS := 377
+const CHECKS := 410
 
 ## Sections entered against sections that ran to their last line, and against this. A runtime error aborts a section silently;
 ## a section that bailed out early is counted as not finished on purpose. The CHECKS total is the other half; see docs/testing.md.
-const SECTIONS := 38
+const SECTIONS := 39
 
 
 func _ready() -> void:
@@ -55,9 +55,9 @@ func _run() -> void:
 	_test_rules()
 	_test_points()
 	_test_painter()
+	_test_zone_edit()
 	_test_time_formatting()
-	print("")
-	print("%d passed, %d failed" % [_passed, _failed])
+	print("\n%d passed, %d failed" % [_passed, _failed])
 
 	for line in _failures:
 		print("  FAIL  %s" % line)

@@ -115,7 +115,7 @@ against zones authored with `GSTimerZoneVolume2D`. **The third axis is the trap*
 
 ## Deliberately not here
 
-- **Chat, a menu or a `!wr` command.** Console commands belong to GameSpice Server and chat to the game; this exposes the queries (`profile`, `top_players`, `recent_records`, `maps_done`, `maps_left`, `section_records`, `suggest_time_limit`, `would_rank`).
+- **Chat, a player menu or a `!wr` command** (the admin [zone editor](zones.md#the-in-game-zone-editor) is the one menu here). Console commands belong to GameSpice Server and chat to the game; this exposes the queries (`profile`, `top_players`, `recent_records`, `maps_done`, `maps_left`, `section_records`, `suggest_time_limit`, `would_rank`).
 - **A ranking across games.** Points and rank on this server are here, because every formula needs the board; what a game reports to the site is GameSpice Leaderboard's, and so is sending records off the server.
 - **A ghost.** `GSTimerReplayPlayer` gives the pose; what to draw is the game's.
 - **Segmented styles' save-and-restore of a position.** The run flags are recorded; the position is the game's to save.

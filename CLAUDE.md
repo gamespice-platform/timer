@@ -25,11 +25,11 @@ Read the family [CLAUDE.md](../../CLAUDE.md) first; this file is only what is sp
 | --- | --- |
 | `addons/gs_timer/core/` | data and pure functions: config, track, zone, zone set, style (the records half), run, record, sample, rules, points, rank titles |
 | `addons/gs_timer/runtime/` | `GSTimer` (one player), `GSTimerManager` (the node a game adds), zone index, practice checkpoints |
-| `addons/gs_timer/zones/` | authoring: `GSTimerZoneVolume3D` / `2D`, `GSTimerZonePainter` (in-game, two marks a zone) |
+| `addons/gs_timer/zones/` | authoring: `GSTimerZoneVolume3D` / `2D`, `GSTimerZonePainter` (two marks a zone), and the in-game editor: `GSTimerZoneEditor` over the UI-free `GSTimerZoneEditSession`, `GSTimerZoneTool`, `GSTimerZoneSync`, `GSTimerZoneHost` (server side), plus `GSTimerZoneOutlines`. [zones](docs/zones.md#the-in-game-zone-editor) |
 | `addons/gs_timer/store/` | `GSTimerStore` (abstract, every read awaited), memory, file, SQL |
 | `addons/gs_timer/replay/` | container (quantised, delta-encoded), recorder, player |
 | `addons/gs_timer/net/` | `GSTimerNet`: what replicates, without importing GameSpice Net |
-| `addons/gs_timer/ui/` | `GSTimerHud` and `GSTimerSplitsPanel` (stage-splits sidebar): no art |
+| `addons/gs_timer/ui/` | `GSTimerHud`, `GSTimerSplitsPanel` (stage-splits sidebar) and `GSTimerZoneMenu` (the zone editor's standalone menu, GameSpice UI Console theme if present): no art |
 | `examples/` | `timer_selftest`, `timer_2d_selftest`, `timer_records_selftest`, `timer_sql_live`, `timer_store_contract.gd`, `hud_preview`, `splits_preview` (for a screenshot) |
 
 ## Running and testing
@@ -105,4 +105,4 @@ Short forms; the reasoning is in the linked file.
 | What replicates | `GSTimerNet.RunState` / `Finish`, written by a GameSpice Net bridge |
 | Replay flags (ducked, jumped, teleported) | the `replay_flags` argument of `tick_player` |
 
-Deliberately not here: chat commands, menus, a cross-game ranking, sending records off the server (GameSpice Leaderboard), drawing a ghost, the save-and-restore of a segmented run's position, and anti-cheat beyond the structural refusals. [timing](docs/timing.md#deliberately-not-here)
+Deliberately not here: chat commands, menus (the admin zone editor's is the one exception), a cross-game ranking, sending records off the server (GameSpice Leaderboard), drawing a ghost, the save-and-restore of a segmented run's position, and anti-cheat beyond the structural refusals. [timing](docs/timing.md#deliberately-not-here)
