@@ -2,8 +2,9 @@
 class_name GSTimerHud
 extends Control
 
-## The timer's own HUD: the clock, the split against a comparison, the speedometer, the stage and the strafe statistics, as a compact overlay.
-## No art and no theme; fed by [method show_run] once per frame. Give it a full-rect Control: the block is placed in [member corner] inside the rect.
+## The timer's own HUD: the clock, the split against a comparison, the speedometer, the stage and the strafe statistics, as a compact card with one chip per field.
+## No art; fed by [method show_run] once per frame. The card's edge, accent and chips come from the theme this Control inherits (type [code]GSHudPiece[/code],
+## which GameSpice UI and Menu themes fill), read by name so neither addon is a dependency; without one it draws in the Console theme's dark and blue. Give it a full-rect Control: the block is placed in [member corner] inside the rect.
 
 ## What the clock shows.
 enum Comparison {
@@ -62,10 +63,10 @@ enum Placement {
 @export var padding: Vector2 = Vector2(14.0, 8.0)
 
 ## Gap between lines. Small on purpose: the block is one thing to glance at.
-@export_range(0.0, 32.0, 1.0) var line_spacing: float = 2.0
+@export_range(0.0, 32.0, 1.0) var line_spacing: float = 4.0
 
 ## Gap between the fields packed onto one detail line.
-@export_range(0.0, 64.0, 1.0) var field_spacing: float = 14.0
+@export_range(0.0, 64.0, 1.0) var field_spacing: float = 6.0
 
 ## Whether the track, style, stage and statistics share one line.
 ## On by default, and most of why this reads as an overlay: four short fields as four lines are a paragraph.
@@ -74,22 +75,22 @@ enum Placement {
 @export_group("Appearance")
 
 ## Colour for a split that is ahead of the comparison.
-@export var ahead_colour: Color = Color(0.35, 0.9, 0.4)
+@export var ahead_colour: Color = Color(0.4, 0.88, 0.55)
 
 ## Colour for a split that is behind it.
-@export var behind_colour: Color = Color(0.95, 0.4, 0.35)
+@export var behind_colour: Color = Color(0.96, 0.45, 0.42)
 
-@export var neutral_colour: Color = Color(0.92, 0.92, 0.92)
+@export var neutral_colour: Color = Color(0.93, 0.95, 0.98)
 
 ## The detail line's colour. Dimmer than the clock, because it is reference rather
 ## than the thing being watched.
-@export var detail_colour: Color = Color(0.72, 0.74, 0.78)
+@export var detail_colour: Color = Color(0.64, 0.69, 0.77)
 
-## The plate drawn behind the block. Alpha 0 draws none.
+## The card drawn behind the block. Alpha 0 draws none, and no accent line with it.
 ## Not art: bare text over a mostly-sky map is unreadable, and a translucent plate is the cheapest fix; a host with its own panel sets alpha to zero.
-@export var panel_colour: Color = Color(0.0, 0.0, 0.0, 0.45)
+@export var panel_colour: Color = Color(0.055, 0.062, 0.078, 0.8)
 
-@export_range(0.0, 32.0, 1.0) var panel_radius: float = 6.0
+@export_range(0.0, 32.0, 1.0) var panel_radius: float = 12.0
 
 ## Font size for the clock. The rest scale from it.
 @export_range(8, 128, 1) var clock_size: int = 30
@@ -122,18 +123,55 @@ var notice: String = ""
 var rank: int = 0
 var rank_total: int = 0
 
-var _font: Font = null
+## The theme type GameSpice UI and Menu put their HUD colours under.
+const THEME_TYPE := &"GSHudPiece"
 
-## The plate, rebuilt only when its colour or radius changes — `_draw` runs every
+## The Console theme's values, for a tree no theme has been set on.
+const ACCENT := Color(0.36, 0.78, 1.0)
+const CHIP := Color(0.11, 0.125, 0.16, 0.96)
+
+## Space between a chip's edge and its text.
+const CHIP_PAD := Vector2(8.0, 2.0)
+
+var _font: Font = null
+## The clock's face: the theme's font, emboldened.
+var _bold: FontVariation = null
+
+## The card, the chips and the accent line, built once and recoloured: `_draw` runs every
 ## frame and a StyleBoxFlat per frame is a resource allocation per frame.
 var _plate: StyleBoxFlat = null
+var _chip: StyleBoxFlat = null
+var _accent_line: StyleBoxFlat = null
 
 
 func _ready() -> void:
-	# The theme's default font, whatever the host set. Cached because
-	# get_theme_default_font walks the theme chain and this draws every frame.
-	_font = get_theme_default_font()
 	set_process(false)
+
+
+func _notification(what: int) -> void:
+	# A theme changed in the menu: the cached faces are the old theme's.
+	if what == NOTIFICATION_THEME_CHANGED:
+		_font = null
+		_bold = null
+		queue_redraw()
+
+
+## The theme's default font, whatever the host set. Cached because
+## get_theme_default_font walks the theme chain and this draws every frame.
+func _fonts() -> bool:
+	if _font == null:
+		_font = get_theme_default_font()
+	if _font != null and _bold == null:
+		_bold = FontVariation.new()
+		_bold.base_font = _font
+		_bold.variation_embolden = 0.8
+	return _font != null
+
+
+func _theme_colour(key: StringName, fallback: Color) -> Color:
+	if has_theme_color(key, THEME_TYPE):
+		return get_theme_color(key, THEME_TYPE)
+	return fallback
 
 
 ## Puts a run on screen. Call once per frame with whatever should be shown.
@@ -197,6 +235,7 @@ func detail_font_size() -> int:
 
 # Built as data first and drawn afterwards: the block has to be MEASURED before it can be placed, and the plate needs its size.
 # Each entry is one row, an Array of [text, size, colour] fragments sharing a baseline, packed left to right with field_spacing.
+# A fragment with a fourth element true is drawn in a chip of its own.
 
 
 func _rows() -> Array:
@@ -212,7 +251,7 @@ func _rows() -> Array:
 			# Before the time, in the "behind" colour: a practised run is not a run
 			# that counts, and the clock reading as one is how a player wastes the
 			# best attempt of their evening believing it will be filed.
-			clock.append(["[P]", small, behind_colour])
+			clock.append(["PRACTICE", small, behind_colour, true])
 		clock.append(
 			[run.formatted_time() if run != null else "0:00.000", clock_size, _clock_colour()]
 		)
@@ -228,7 +267,8 @@ func _rows() -> Array:
 				clock.append([
 					GSTimerRun.format_time(delta, true),
 					small,
-					ahead_colour if delta < 0.0 else behind_colour
+					ahead_colour if delta < 0.0 else behind_colour,
+					true
 				])
 
 		rows.append(clock)
@@ -252,6 +292,9 @@ func _rows() -> Array:
 	if show_stats and not stats.is_empty():
 		details.append([_stats_line(), small, detail_colour])
 
+	for field: Array in details:
+		field.append(true)
+
 	if compact:
 		if not details.is_empty():
 			rows.append(details)
@@ -261,6 +304,8 @@ func _rows() -> Array:
 
 	var standing := _standing_fragments(small)
 	if not standing.is_empty():
+		for field: Array in standing:
+			field.append(true)
 		rows.append(standing)
 
 	return rows
@@ -305,10 +350,7 @@ func _stage_fragment(small: int) -> Array:
 
 
 func _draw() -> void:
-	if _font == null:
-		_font = get_theme_default_font()
-
-	if _font == null:
+	if not _fonts():
 		return
 
 	var rows := _rows()
@@ -316,85 +358,111 @@ func _draw() -> void:
 	if rows.is_empty():
 		return
 
-	# Measure. Ascent and descent rather than the string's height, so rows with a
-	# 30px clock and rows of 15px text share one consistent baseline rule and the
-	# block does not change height when the notice appears and disappears.
-	var widths := PackedFloat32Array()
-	var heights := PackedFloat32Array()
-	var block := Vector2.ZERO
+	var sizes := _row_sizes(rows)
+	var plate := _plate_size(sizes)
+	var origin := _plate_origin(plate)
+	var block := plate - padding * 2.0
+
+	if panel_colour.a > 0.0:
+		_draw_card(Rect2(origin, plate))
+
+	_draw_rows(rows, sizes, block, origin + padding)
+
+
+func _is_chip(fragment: Array[Variant]) -> bool:
+	return fragment.size() > 3 and bool(fragment[3])
+
+
+func _face(fragment: Array[Variant]) -> Font:
+	return _bold if int(fragment[1]) >= clock_size else _font
+
+
+## A fragment's box: its text, plus the chip round it when it has one.
+func _fragment_size(fragment: Array[Variant]) -> Vector2:
+	var fsize := int(fragment[1])
+	var face := _face(fragment)
+	var out := Vector2(
+		face.get_string_size(String(fragment[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fsize).x,
+		face.get_ascent(fsize) + face.get_descent(fsize)
+	)
+	return out + CHIP_PAD * 2.0 if _is_chip(fragment) else out
+
+
+# Ascent and descent rather than the string's height, so rows with a 30px clock and rows
+# of 15px text share one baseline rule and the block does not jump as a notice comes and goes.
+func _row_sizes(rows: Array[Variant]) -> PackedVector2Array:
+	var out := PackedVector2Array()
 
 	for row: Array in rows:
-		var w := 0.0
+		var w := field_spacing * float(maxi(row.size() - 1, 0))
 		var h := 0.0
 
-		for i in range(row.size()):
-			var fragment: Array = row[i]
-			var size := int(fragment[1])
-			w += _font.get_string_size(
-				String(fragment[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, size
-			).x
-			if i < row.size() - 1:
-				w += field_spacing
-			h = maxf(h, _font.get_ascent(size) + _font.get_descent(size))
+		for fragment: Array in row:
+			var at := _fragment_size(fragment)
+			w += at.x
+			h = maxf(h, at.y)
 
-		widths.append(w)
-		heights.append(h)
-		block.x = maxf(block.x, w)
-		block.y += h
+		out.append(Vector2(w, h))
 
-	block.y += line_spacing * float(maxi(rows.size() - 1, 0))
-
-	var plate := block + padding * 2.0
-	var origin := _plate_origin(plate)
-
-	# Not a ternary: both arms are void calls, and a void function has no value in
-	# GDScript, so `a() if c else b()` is a parse error rather than a style choice.
-	if panel_colour.a > 0.0:
-		if panel_radius <= 0.0:
-			draw_rect(Rect2(origin, plate), panel_colour)
-		else:
-			_draw_rounded(Rect2(origin, plate), panel_radius, panel_colour)
-
-	_draw_rows(rows, widths, heights, block, origin + padding)
+	return out
 
 
-func _draw_rows(
-	rows: Array, widths: PackedFloat32Array, heights: PackedFloat32Array,
-	block: Vector2, at: Vector2
-) -> void:
+func _plate_size(sizes: PackedVector2Array) -> Vector2:
+	var block := Vector2(0.0, line_spacing * float(maxi(sizes.size() - 1, 0)))
+
+	for row: Vector2 in sizes:
+		block.x = maxf(block.x, row.x)
+		block.y += row.y
+
+	return block + padding * 2.0
+
+
+func _draw_rows(rows: Array[Variant], sizes: PackedVector2Array, block: Vector2, at: Vector2) -> void:
 	var y := at.y
+	var edge := _theme_colour(&"keycap_edge", Color(ACCENT, 0.5))
+	var fill := _theme_colour(&"keycap", CHIP)
 
 	for i in range(rows.size()):
-		var row: Array = rows[i]
-		var row_height := heights[i]
+		var row: Array[Variant] = rows[i]
 		var x := at.x
 
 		# Centred rows under a centred corner, so a block whose widest row is the
-		# clock does not hang its detail line off the left edge.
+		# details does not hang the clock off the left edge.
 		if corner == Placement.TOP_CENTRE or corner == Placement.BOTTOM_CENTRE:
-			x += (block.x - widths[i]) * 0.5
+			x += (block.x - sizes[i].x) * 0.5
 		elif corner == Placement.TOP_RIGHT or corner == Placement.BOTTOM_RIGHT:
-			x += block.x - widths[i]
+			x += block.x - sizes[i].x
 
 		for fragment: Array in row:
-			var size := int(fragment[1])
-			var text := String(fragment[0])
+			var fsize := int(fragment[1])
+			var face := _face(fragment)
+			var box := _fragment_size(fragment)
+			var text_at := Vector2(x, y + sizes[i].y - face.get_descent(fsize))
 
-			# Bottom-aligned within the row: a small fragment beside a big one sits
-			# on the big one's baseline, which is what makes "+0.42" read as part of
-			# the clock rather than as a separate line that happens to be near it.
+			if _is_chip(fragment):
+				var rect := Rect2(Vector2(x, y + (sizes[i].y - box.y) * 0.5), box)
+				_chip = _box(_chip, rect, 6.0, fill, Color(edge, edge.a * 0.6), 1)
+				text_at = rect.position + Vector2(CHIP_PAD.x, CHIP_PAD.y + face.get_ascent(fsize))
+
 			draw_string(
-				_font,
-				Vector2(x, y + row_height - _font.get_descent(size)),
-				text,
-				HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(fragment[2])
+				face, text_at, String(fragment[0]),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, fsize, Color(fragment[2])
 			)
 
-			x += _font.get_string_size(
-				text, HORIZONTAL_ALIGNMENT_LEFT, -1, size
-			).x + field_spacing
+			x += box.x + field_spacing
 
-		y += row_height + line_spacing
+		y += sizes[i].y + line_spacing
+
+
+## The card, its hairline edge and a short accent line along the top.
+func _draw_card(rect: Rect2) -> void:
+	var edge := _theme_colour(&"plate_edge", Color(ACCENT, 0.3))
+	_plate = _box(_plate, rect, panel_radius, panel_colour, edge, 1 if edge.a > 0.0 else 0)
+
+	var accent := _theme_colour(&"accent", ACCENT)
+	var width := minf(rect.size.x * 0.35, 96.0)
+	var line := Rect2(rect.position + Vector2((rect.size.x - width) * 0.5, 0.0), Vector2(width, 3.0))
+	_accent_line = _box(_accent_line, line, 1.5, accent, accent, 0)
 
 
 ## Where the plate's top-left goes, given how big it turned out to be.
@@ -419,21 +487,28 @@ func _plate_origin(plate: Vector2) -> Vector2:
 	return out
 
 
-## A rounded rectangle, composited ONCE.
-## Not a rect plus four circles: overlapping translucent shapes blend twice and left dark dots at the corners. A [StyleBoxFlat] built here keeps the addon art-free.
-func _draw_rounded(rect: Rect2, radius: float, colour: Color) -> void:
-	if _plate == null:
-		_plate = StyleBoxFlat.new()
+## A rounded rectangle with an edge, composited ONCE, on a cached box.
+## Not a rect plus four circles: overlapping translucent shapes blend twice and left dark dots at the corners.
+func _box(
+	cached: StyleBoxFlat, rect: Rect2, radius: float, colour: Color, edge: Color, width: int
+) -> StyleBoxFlat:
+	var box := cached if cached != null else StyleBoxFlat.new()
 
-	if _plate.bg_color != colour:
-		_plate.bg_color = colour
+	if box.bg_color != colour:
+		box.bg_color = colour
+	if box.border_color != edge:
+		box.border_color = edge
+	if box.border_width_left != width:
+		box.set_border_width_all(width)
 
 	var r := int(round(minf(radius, minf(rect.size.x, rect.size.y) * 0.5)))
 
-	if _plate.corner_radius_top_left != r:
-		_plate.set_corner_radius_all(r)
+	if box.corner_radius_top_left != r:
+		box.set_corner_radius_all(r)
 
-	draw_style_box(_plate, rect)
+	# Drawn here and now: the canvas item keeps the values, so one box serves every chip.
+	draw_style_box(box, rect)
+	return box
 
 
 ## Speed shown in the genre's units per second, not metres: [code]speed * 100[/code]. A game whose scale differs overrides this.
@@ -469,10 +544,7 @@ func _clock_colour() -> Color:
 ## The block's size in pixels, for a host laying something out beside it and for a test.
 ## Measured as [method _draw] measures it; 0 x 0 when nothing is on screen. A suite asserting a SIZE is what catches 0 x 0 Controls.
 func block_size() -> Vector2:
-	if _font == null:
-		_font = get_theme_default_font()
-
-	if _font == null:
+	if not _fonts():
 		return Vector2.ZERO
 
 	var rows := _rows()
@@ -480,28 +552,7 @@ func block_size() -> Vector2:
 	if rows.is_empty():
 		return Vector2.ZERO
 
-	var out := Vector2.ZERO
-
-	for row: Array in rows:
-		var w := 0.0
-		var h := 0.0
-
-		for i in range(row.size()):
-			var fragment: Array = row[i]
-			var fsize := int(fragment[1])
-			w += _font.get_string_size(
-				String(fragment[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, fsize
-			).x
-			if i < row.size() - 1:
-				w += field_spacing
-			h = maxf(h, _font.get_ascent(fsize) + _font.get_descent(fsize))
-
-		out.x = maxf(out.x, w)
-		out.y += h
-
-	out.y += line_spacing * float(maxi(rows.size() - 1, 0))
-
-	return out + padding * 2.0
+	return _plate_size(_row_sizes(rows))
 
 
 func describe() -> Dictionary:

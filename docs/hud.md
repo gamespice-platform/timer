@@ -2,6 +2,8 @@
 
 `GSTimerHud` is the clock, the split, and the speedometer, and it ships no art. It is what a hop player stares at for hours, so it is an overlay rather than a debug readout: it measures everything it draws, packs it into one block, and places that block in `corner` of its own rect with `margin` clear of the edge. The default is the **bottom centre**, under the crosshair, where the genre has put a clock for a long time.
 
+- **It follows the host's theme without depending on gs-menu.** Set a theme carrying `GSHudPiece` colours on the HUD or a parent (`GSMenuFrame.follow_hud` does) and the chips, card border and accent line track the Escape menu. With none they are Console's dark and blue. Card and text colours are the `*_colour` exports, which the host sets from the same palette.
+- **Details are chips.** A `_rows` fragment whose fourth element is `true` is drawn on its own small plate.
 - **Give it a full-rect `Control`.** The rect is the area the block is laid out inside, not the block. A host that sizes it 360 x 200 gets an overlay pinned to the corner of a box in the corner. `set_anchors_preset` does not set offsets.
 - **The placement enum is `Placement`, not `Corner`.** Godot has a global built-in `Corner` (what `StyleBox` radii are indexed by), and an inner enum shadowing it makes every assignment to the property a parse error ("Cannot assign a value of type GSTimerHud.Corner as Corner") that points at the assignment rather than the name.
 - **The plate is one `StyleBoxFlat`, drawn once.** A rect plus four corner circles blended twice where translucent shapes overlapped, and the plate had four dark dots. Any decomposition into overlapping pieces has that bug.
