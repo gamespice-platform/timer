@@ -216,6 +216,8 @@ func _check_zone_catalog(manager: GSTimerManager) -> void:
 	var local := remote.create("0", Vector3.ZERO, Vector3.FORWARD)
 	_check(local != "" and remote.rows().size() == 1 and sent.size() == 1
 		and GSTimerZoneSync.decode_op(sent[0]).get("op") == "add", "its edit shows at once and is sent")
+	client.message.emit("You may not edit zones on this server.", false)
+	_check(sent.size() == 2, "a refusal asks for the server's zones again")
 	remote.detach()
 	editor.queue_free()
 	client.queue_free()

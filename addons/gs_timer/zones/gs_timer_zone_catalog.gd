@@ -409,5 +409,8 @@ func _on_zones(_set: GSTimerZoneSet) -> void:
 	changed.emit()
 
 
-func _on_message(text: String, _ok: bool) -> void:
+## A client told no asks for the server's zones again, which takes back what it showed.
+func _on_message(text: String, ok: bool) -> void:
 	status.emit(text)
+	if not ok and _tool().session == null:
+		editor.request_sync()
