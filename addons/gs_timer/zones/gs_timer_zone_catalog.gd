@@ -2,8 +2,8 @@ class_name GSTimerZoneCatalog
 extends RefCounted
 
 ## The zones as one family of objects for a host's map editor: rows, placement, outline, properties, verbs, history and
-## storage, with no UI. Its methods are GameSpice Game's map edit provider interface, which a game adapts in a script that
-## extends that interface and forwards here: this addon depends on neither.
+## storage, with no UI. Its methods are GameSpice Game's map edit provider interface, which that editor takes as they
+## are (api 91): [GSTimerZoneEditor] registers one itself, and this addon depends on neither.
 ##
 ## Every edit is one [GSTimerZoneEditSession] op, so it is live at once. A client of a server shows its own edit straight
 ## away; the set the server sends back replaces it.
@@ -21,6 +21,9 @@ const NEW_BOX_UNITS := 256.0
 var editor: GSTimerZoneEditor = null
 ## What the host is open on: [code]camera[/code] and [code]ray_fn[/code] are used.
 var context: Dictionary = {}
+## [code]func() -> bool[/code]: whether this player may edit, for a client of a server (which checks each edit again).
+## Unset means yes.
+var may_edit_fn: Callable = Callable()
 
 var _done: int = 0
 var _undone: int = 0
@@ -42,6 +45,8 @@ func title() -> String:
 func refuse_reason() -> String:
 	if editor == null or (_tool().session == null and not _tool().submit_fn.is_valid()):
 		return "Timer zones cannot be edited here."
+	if may_edit_fn.is_valid() and not bool(may_edit_fn.call()):
+		return "Zone editing needs an admin account on this server."
 	return ""
 
 

@@ -4,5 +4,6 @@ extends RefCounted
 
 # 1: before this file (absent reads as 1).
 # 2: the in-game zone editor (GSTimerZoneEditor, ZoneTool, ZoneEditSession, ZoneSync, ZoneHost, ZoneOutlines, ZoneMenu).
-const LEVEL := 3
+# 4: GSTimerZoneEditor registers its zones with a host map editor; show_zones, join_host, GSTimerZoneCatalog.may_edit_fn.
+const LEVEL := 4
 const OLDEST := 1

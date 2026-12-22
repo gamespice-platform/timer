@@ -6,12 +6,17 @@ extends Node
 ## Solo or listen server: set [member manager] and edits go straight into it. A client of a dedicated server: set
 ## [member send_fn], feed [method receive_chunk] what the server sends, and have the server apply each op with a
 ## [GSTimerZoneEditSession] after it has checked the sender is an admin. The editor never checks that itself.
+##
+## With a host map editor in the tree (GameSpice Game's) the zones are also a tab of it, and [method toggle] and
+## [method show_zones] open that instead of this editor's menu.
 
 signal opened
 signal closed
 signal message(text: String, ok: bool)
 ## The set being shown changed (an edit, or one arrived from the server).
 signal zones_changed(zones: GSTimerZoneSet)
+
+const MapTab := preload("gs_timer_zone_map_tab.gd")
 
 var tool: GSTimerZoneTool = GSTimerZoneTool.new()
 var outlines: GSTimerZoneOutlines = null
@@ -30,6 +35,8 @@ var world_parent: Node = null
 var show_when_closed: bool = false
 ## A host theme. GameSpice UI's Console theme when unset and present.
 var theme: Theme = null
+## Offer the zones to a host map editor as a tab. Set before adding the editor; false keeps its own menu only.
+var join_host: bool = true
 
 var is_open: bool = false
 ## A host editor is showing the zones: every one is drawn, its selection highlighted.
@@ -39,6 +46,7 @@ var _remote: GSTimerZoneSet = null
 var _sync: GSTimerZoneSync = GSTimerZoneSync.new()
 var _last_aim: Vector3 = Vector3.INF
 var _dirty: bool = true
+var _tab: MapTab = null
 
 
 func _ready() -> void:
@@ -57,9 +65,26 @@ func _ready() -> void:
 	(world_parent if world_parent != null else get_parent()).add_child.call_deferred(outlines)
 	outlines.ready.connect(_refresh)
 	set_process(false)
+	if join_host:
+		_join()
+
+
+func _join() -> void:
+	_tab = MapTab.new(self)
+	add_to_group(MapTab.SOURCE_GROUP)
+	for node in get_tree().get_nodes_in_group(MapTab.HOST_GROUP):
+		_tab.offer(node)
+
+
+## A host map editor that arrived after this one calls this through the group.
+func offer_to_map_editor(host: Node) -> void:
+	if _tab != null:
+		_tab.offer(host)
 
 
 func _exit_tree() -> void:
+	if _tab != null:
+		_tab.leave()
 	if is_instance_valid(outlines):
 		outlines.queue_free()
 
@@ -128,7 +153,16 @@ func show_hosted(on: bool) -> void:
 	_refresh()
 
 
+## A menu row: the host editor on the zones, else this editor's own menu.
+func show_zones() -> void:
+	if _tab == null or not _tab.show():
+		open()
+
+
+## The zones key: opens or closes [method show_zones]'s editor.
 func toggle() -> void:
+	if not is_open and _tab != null and _tab.toggle():
+		return
 	if is_open:
 		close()
 	else:

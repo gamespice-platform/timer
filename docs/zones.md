@@ -31,7 +31,9 @@ Three details in the painter are each a bug that would otherwise be found in pro
 | `GSTimerZoneSync` | a set and single operations as bytes, chunked for a game's own transport |
 | `GSTimerZoneHost` | the server's half: permission, apply, send the set to whoever asked, again on each change |
 | `GSTimerZoneEditor`, `ui/GSTimerZoneMenu` | the facade and the standalone menu |
-| `GSTimerZoneCatalog` | no UI: the zones as rows, placements, properties, create/remove, undo and save for a host's map editor. Its methods are GameSpice Game's map edit provider interface; a game adapts it (GameSpice Timer depends on neither) |
+| `GSTimerZoneCatalog` | no UI: the zones as rows, placements, properties, create/remove, undo and save for a host's map editor. Its methods are GameSpice Game's map edit provider interface (GameSpice Timer depends on neither) |
+
+**With GameSpice Game's map editor in the tree (its api 91) the zones are a tab of it, with no code in the game.** The editor registers a `GSTimerZoneCatalog` with the node in the `gs_map_edit` group, whichever of the two arrives first, and unregisters it on leaving the tree. `toggle()` (the game's zones key) and `show_zones()` (a menu row) then open that tab, and fall back to the editor's own menu. On a client of a server the tab is refused to a player the host's `may_edit()` refuses. `join_host = false` keeps the standalone menu only.
 
 A game gives it `manager` (the `GSTimerManager`, whose `set_zones` applies a change live). Online it gives the client's editor a `send_fn(bytes)`, passes what arrives to `receive_chunk`, and calls `request_sync()` once the map is loaded (`adopt(zones)` first, so there is something to see). The server keeps a `GSTimerZoneHost`, sets its `may_edit_fn(peer_id)` and `send_fn(peer_id, bytes)`, and passes it each client's bytes (`receive`, `forget`). Without `may_edit_fn` nobody may edit; the addon has no transport and no idea who an admin is. Nothing needs a republish.
 

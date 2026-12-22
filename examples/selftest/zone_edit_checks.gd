@@ -21,6 +21,7 @@ func _test_zone_edit() -> void:
 	_check_zone_editor(manager)
 	_check_zone_host(manager)
 	_check_zone_catalog(manager)
+	_check_zone_map_tab(manager)
 	DirAccess.remove_absolute(session.path_for(&"edited"))
 	manager.queue_free()
 	_done()
@@ -158,6 +159,90 @@ func _check_zone_host(manager: GSTimerManager) -> void:
 	sent.clear()
 	manager.set_zones(manager.zones)
 	_check(sent.is_empty(), "a peer that left is sent nothing")
+
+
+## The least of a host map editor the zones register with: the group, the provider list and a tabbed window.
+class TabModel extends RefCounted:
+	var active: RefCounted = null
+	var host: TabHost = null
+
+	func open_tab(id: String) -> void:
+		active = host.find_provider(id)
+
+
+class TabShell extends RefCounted:
+	var model: TabModel = TabModel.new()
+
+
+class TabHost extends Node:
+	var providers: Array[RefCounted] = []
+	var shell: TabShell = null
+	var admin: bool = true
+
+	func _ready() -> void:
+		add_to_group(&"gs_map_edit")
+		get_tree().call_group(&"gs_map_edit_source", &"offer_to_map_editor", self)
+
+	func register_provider(provider: RefCounted) -> bool:
+		providers.append(provider)
+		return true
+
+	func unregister_provider(id: String) -> bool:
+		providers.erase(find_provider(id))
+		return true
+
+	func find_provider(id: String) -> RefCounted:
+		for p in providers:
+			if String(p.call(&"id")) == id:
+				return p
+		return null
+
+	func may_edit() -> bool:
+		return admin
+
+	func is_open() -> bool:
+		return shell != null
+
+	func start() -> GSResult:
+		shell = TabShell.new()
+		shell.model.host = self
+		return GSResult.success(true)
+
+	func close() -> void:
+		shell = null
+
+
+func _check_zone_map_tab(manager: GSTimerManager) -> void:
+	var host := TabHost.new()
+	add_child(host)
+	var editor := GSTimerZoneEditor.new()
+	editor.manager = manager
+	add_child(editor)
+	var tab := host.find_provider(GSTimerZoneCatalog.ID) as GSTimerZoneCatalog
+	_check(tab != null and tab.editor == editor, "an editor registers its zones with a host map editor")
+	editor.toggle()
+	_check(host.is_open() and host.shell.model.active == tab and not editor.is_open, "the zones key opens them there")
+	editor.toggle()
+	_check(not host.is_open(), "and closes them")
+	var second := GSTimerZoneEditor.new()
+	second.manager = manager
+	add_child(second)
+	_check(host.providers.size() == 1, "a second editor adds no second tab")
+	second.free()
+	editor.free()
+	_check(host.providers.is_empty(), "a leaving editor takes its tab with it")
+	host.free()
+
+	var client := GSTimerZoneEditor.new()
+	client.send_fn = func(_bytes: PackedByteArray) -> void: pass
+	add_child(client)
+	var late := TabHost.new()
+	late.admin = false
+	add_child(late)
+	var asked := late.find_provider(GSTimerZoneCatalog.ID) as GSTimerZoneCatalog
+	_check(asked != null and asked.refuse_reason().contains("admin"), "a later host is offered them, and a client without the right is told why")
+	client.free()
+	late.free()
 
 
 func _check_zone_catalog(manager: GSTimerManager) -> void:
