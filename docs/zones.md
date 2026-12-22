@@ -31,6 +31,7 @@ Three details in the painter are each a bug that would otherwise be found in pro
 | `GSTimerZoneSync` | a set and single operations as bytes, chunked for a game's own transport |
 | `GSTimerZoneHost` | the server's half: permission, apply, send the set to whoever asked, again on each change |
 | `GSTimerZoneEditor`, `ui/GSTimerZoneMenu` | the facade and the standalone menu |
+| `GSTimerZoneCatalog` | no UI: the zones as rows, placements, properties, create/remove, undo and save for a host's map editor. Its methods are GameSpice Game's map edit provider interface; a game adapts it (GameSpice Timer depends on neither) |
 
 A game gives it `manager` (the `GSTimerManager`, whose `set_zones` applies a change live). Online it gives the client's editor a `send_fn(bytes)`, passes what arrives to `receive_chunk`, and calls `request_sync()` once the map is loaded (`adopt(zones)` first, so there is something to see). The server keeps a `GSTimerZoneHost`, sets its `may_edit_fn(peer_id)` and `send_fn(peer_id, bytes)`, and passes it each client's bytes (`receive`, `forget`). Without `may_edit_fn` nobody may edit; the addon has no transport and no idea who an admin is. Nothing needs a republish.
 

@@ -4,5 +4,5 @@ extends RefCounted
 
 # 1: before this file (absent reads as 1).
 # 2: the in-game zone editor (GSTimerZoneEditor, ZoneTool, ZoneEditSession, ZoneSync, ZoneHost, ZoneOutlines, ZoneMenu).
-const LEVEL := 2
+const LEVEL := 3
 const OLDEST := 1

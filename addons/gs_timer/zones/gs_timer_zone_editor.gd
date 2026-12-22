@@ -32,6 +32,8 @@ var show_when_closed: bool = false
 var theme: Theme = null
 
 var is_open: bool = false
+## A host editor is showing the zones: every one is drawn, its selection highlighted.
+var is_hosted: bool = false
 
 var _remote: GSTimerZoneSet = null
 var _sync: GSTimerZoneSync = GSTimerZoneSync.new()
@@ -118,6 +120,14 @@ func close() -> void:
 	closed.emit()
 
 
+## Draws the zones for a host editor over [GSTimerZoneCatalog], without this editor's own menu or input.
+func show_hosted(on: bool) -> void:
+	is_hosted = on
+	if on:
+		close()
+	_refresh()
+
+
 func toggle() -> void:
 	if is_open:
 		close()
@@ -171,17 +181,19 @@ func _on_zones(set_: GSTimerZoneSet) -> void:
 
 func _on_tool_changed() -> void:
 	_dirty = true
-	if not is_open:
-		return
-	outlines.selected_id = tool.selected_id
+	if is_hosted:
+		_refresh()
+	elif is_open:
+		outlines.selected_id = tool.selected_id
 
 
 func _refresh() -> void:
 	if outlines == null or not outlines.is_inside_tree():
 		return
-	outlines.show_all = is_open
-	outlines.visible = is_open or show_when_closed
-	outlines.selected_id = tool.selected_id if is_open else 0
+	var all := is_open or is_hosted
+	outlines.show_all = all
+	outlines.visible = all or show_when_closed
+	outlines.selected_id = tool.selected_id if all else 0
 	outlines.preview = null
 	outlines.marker = AABB()
 	outlines.refresh(zones())

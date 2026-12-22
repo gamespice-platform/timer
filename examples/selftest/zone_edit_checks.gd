@@ -20,6 +20,7 @@ func _test_zone_edit() -> void:
 	_check_zone_tool(manager, session)
 	_check_zone_editor(manager)
 	_check_zone_host(manager)
+	_check_zone_catalog(manager)
 	DirAccess.remove_absolute(session.path_for(&"edited"))
 	manager.queue_free()
 	_done()
@@ -157,3 +158,64 @@ func _check_zone_host(manager: GSTimerManager) -> void:
 	sent.clear()
 	manager.set_zones(manager.zones)
 	_check(sent.is_empty(), "a peer that left is sent nothing")
+
+
+func _check_zone_catalog(manager: GSTimerManager) -> void:
+	var zones := GSTimerZoneSet.new()
+	zones.map_id = &"edited"
+	manager.set_zones(zones)
+	var editor := GSTimerZoneEditor.new()
+	editor.manager = manager
+	add_child(editor)
+	var catalog := GSTimerZoneCatalog.new(editor)
+	catalog.attach({})
+	_check(catalog.refuse_reason().is_empty() and catalog.kinds().size() == GSTimerZone.Kind.size(),
+		"a host editor is offered every zone kind")
+
+	var made := catalog.create(str(GSTimerZone.Kind.START), Vector3(2.0, 1.0, 3.0), Vector3(-1.0, 0.0, 0.0))
+	var spot := catalog.placement(made)
+	_check(made != "" and catalog.rows().size() == 1 and (spot["pos"] as Vector3).is_equal_approx(Vector3(2.0, 1.0, 3.0))
+		and spot["resizes"], "a created zone stands where it was put")
+	_check(is_equal_approx(manager.zones.get_zone(int(made)).destination_yaw, 90.0), "its start faces as asked")
+	_check(catalog.place(made, {"pos": Vector3(10.0, 1.0, 3.0), "size": Vector3(6.0, 2.0, 4.0)})
+		and (catalog.placement(made)["size"] as Vector3).is_equal_approx(Vector3(6.0, 2.0, 4.0))
+		and is_equal_approx(manager.zones.get_zone(int(made)).destination.x, 10.0),
+		"moving and resizing carries the restart point")
+	var keys: Array = catalog.properties(made).map(func(p: Dictionary) -> String: return p["key"])
+	_check(keys.has("kind") and keys.has("height") and keys.has("destination"), "its parameters are the tool's")
+	_check(catalog.set_property(made, "destination", "1 2 3")
+		and manager.zones.get_zone(int(made)).destination == Vector3(1.0, 2.0, 3.0), "a vector is typed as three numbers")
+	_check(not catalog.set_property(made, "destination", "1 2"), "and two are refused")
+
+	var sphere := catalog.duplicate_object(made, Vector3(30.0, 0.0, 0.0))
+	_check(sphere != made and catalog.set_property(sphere, "shape", GSTimerZone.Shape.SPHERE), "a copy turns into a sphere")
+	var wide: Vector3 = catalog.placement(sphere)["size"]
+	_check(catalog.place(sphere, {"size": wide + Vector3(2.0, 0.0, 0.0)})
+		and is_equal_approx((catalog.placement(sphere)["size"] as Vector3).x, wide.x + 2.0),
+		"a sphere's one dragged axis sets its radius")
+
+	var steps := catalog.undo_count()
+	_check(steps > 0 and catalog.dirty() and catalog.undo() and catalog.redo_count() == 1 and catalog.redo()
+		and catalog.undo_count() == steps, "each edit is one undo step")
+	_check(catalog.save() != "", "a set with no END is not saved, and says why")
+	var exported := catalog.export_text()
+	_check(catalog.remove(sphere) and catalog.rows().size() == 1, "a zone is removed")
+	_check(catalog.import_text(exported) == "" and catalog.rows().size() == 2, "an exported set comes back")
+	_check(catalog.import_text("[]") != "" and catalog.rows().size() == 2, "junk changes nothing")
+	_check(catalog.revert() == "" and catalog.rows().is_empty(), "revert returns to how it opened")
+	catalog.detach()
+
+	var sent: Array[PackedByteArray] = []
+	var client := GSTimerZoneEditor.new()
+	client.send_fn = func(bytes: PackedByteArray) -> void: sent.append(bytes)
+	add_child(client)
+	var remote := GSTimerZoneCatalog.new(client)
+	remote.attach({})
+	_check(remote.create("0", Vector3.ZERO, Vector3.FORWARD) == "", "a client waits for the server's zones")
+	client.adopt(GSTimerZoneSet.new())
+	var local := remote.create("0", Vector3.ZERO, Vector3.FORWARD)
+	_check(local != "" and remote.rows().size() == 1 and sent.size() == 1
+		and GSTimerZoneSync.decode_op(sent[0]).get("op") == "add", "its edit shows at once and is sent")
+	remote.detach()
+	editor.queue_free()
+	client.queue_free()

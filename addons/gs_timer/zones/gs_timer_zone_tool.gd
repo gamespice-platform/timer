@@ -496,6 +496,11 @@ func _new_number() -> float:
 	return number if number > 0.0 else _default_number(kind, track)
 
 
+## The number a new zone of [param k] on [param p_track] takes.
+func default_number(k: int, p_track: int) -> float:
+	return _default_number(k, p_track)
+
+
 func _default_number(k: int, p_track: int) -> float:
 	if not k in NUMBERED:
 		return NUMBER_DEFAULTS.get(k, 0.0)
