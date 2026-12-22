@@ -39,7 +39,24 @@ func id() -> String:
 
 
 func title() -> String:
-	return "Timer zones"
+	return "Zones"
+
+
+## These are the map's zones, so the host's plain zone tab has nothing to add beside this one.
+func replaces() -> PackedStringArray:
+	return PackedStringArray(["map_zone"])
+
+
+## A box zone is drawn corner to corner; a teleport target or a restart point is one click.
+func draws_area(kind: String) -> bool:
+	var k := int(kind)
+	if not kind.is_valid_int() or k < 0 or k >= GSTimerZone.Kind.size():
+		return false
+	return not GSTimerZone.make(k as GSTimerZone.Kind, _tool().track).is_point_kind()
+
+
+func area_height(_kind: String) -> float:
+	return _tool().height_units * _tool().unit_metres
 
 
 func refuse_reason() -> String:

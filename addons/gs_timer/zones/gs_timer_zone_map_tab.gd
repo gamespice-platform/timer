@@ -19,7 +19,7 @@ func _init(p_editor: GSTimerZoneEditor) -> void:
 
 ## Registers the tab with [param node]. The first host to take it keeps it.
 func offer(node: Node) -> void:
-	if is_instance_valid(host) or not node.has_method(&"register_provider"):
+	if is_instance_valid(host) or editor.is_queued_for_deletion() or not node.has_method(&"register_provider"):
 		return
 	if node.call(&"find_provider", GSTimerZoneCatalog.ID) != null:
 		return
