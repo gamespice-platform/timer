@@ -28,6 +28,17 @@ var _everywhere: Array[GSTimerZone] = []
 var _points: Array[GSTimerZone] = []
 
 
+## gs-sim's index, which tests every volume in one call; reached by name, so the grid above answers without the library.
+const NATIVE_CLASS := &"GSSimZoneIndex"
+
+## Off: indexes built from now on stay in script.
+static var native_enabled := true
+
+## The same zones in gs-sim, or null, and the zone behind each of its rows, by id.
+var _native: RefCounted = null
+var _rows: Array[GSTimerZone] = []
+
+
 static func of(set: GSTimerZoneSet) -> GSTimerZoneIndex:
 	var index := GSTimerZoneIndex.new()
 	index.rebuild(set)
@@ -40,8 +51,13 @@ func rebuild(set: GSTimerZoneSet) -> void:
 	_everywhere.clear()
 	_points.clear()
 
+	_native = null
+	_rows.clear()
+
 	if set == null:
 		return
+
+	_build_native(set)
 
 	for zone in set.zones:
 		if zone.is_point_kind():
@@ -70,6 +86,25 @@ func rebuild(set: GSTimerZoneSet) -> void:
 					(_cells[key] as Array).append(zone)
 
 
+## Leaves [member _native] null when a script of the game's own decides what a zone or this index holds: that rule is kept.
+func _build_native(set: GSTimerZoneSet) -> void:
+	if not native_enabled or get_script() != GSTimerZoneIndex or not ClassDB.class_exists(NATIVE_CLASS):
+		return
+	for zone in set.zones:
+		if zone.get_script() != GSTimerZone:
+			_rows.clear()
+			return
+		if not zone.is_point_kind():
+			_rows.append(zone)
+	_rows.sort_custom(func(a: GSTimerZone, b: GSTimerZone) -> bool: return a.id < b.id)
+	_native = ClassDB.instantiate(NATIVE_CLASS) as RefCounted
+	for zone in _rows:
+		if zone.shape == GSTimerZone.Shape.SPHERE:
+			_native.call(&"add_sphere", zone.from, zone.number)
+		else:
+			_native.call(&"add_box", zone.from, zone.to)
+
+
 static func _cell_of(point: Vector3) -> Vector3i:
 	return Vector3i(
 		int(floor(point.x / CELL_SIZE)),
@@ -90,6 +125,12 @@ func zones_at(point: Vector3, out: Array[GSTimerZone]) -> void:
 	out.clear()
 
 	if zone_set == null:
+		return
+
+	if _native != null:
+		var found: PackedInt32Array = _native.call(&"zones_at", point)  # perf-lint: allow dynamic_call gs-sim is reached by name
+		for row in found:
+			out.append(_rows[row])
 		return
 
 	var cell := _cell_of(point)
