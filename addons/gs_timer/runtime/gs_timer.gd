@@ -1,5 +1,5 @@
 class_name GSTimer
-extends RefCounted
+extends GSTimerState
 
 ## The timer for one player: starts, splits, finishes, and reports what the map asked for along the way.
 ## One instance per player; it decides and the host acts; everything is counted in simulated ticks, never the wall clock.
@@ -77,21 +77,6 @@ const EFFECT_KINDS: Array[GSTimerZone.Kind] = [
 	GSTimerZone.Kind.AUTO_HOP,
 ]
 
-var zones: GSTimerZoneSet = null
-var index: GSTimerZoneIndex = null
-
-## Ticks per second. Must match the host's simulation rate.
-var tick_rate: int = 128
-
-## The ranking rules for the style in force. Null means everything is allowed.
-var style: GSTimerStyle = null
-
-## The current attempt. Never null; a stopped one is a run with STOPPED status.
-var run: GSTimerRun = null
-
-## Which track the player is attempting. Changing it stops a run in progress.
-var track: int = GSTimerTrack.MAIN
-
 ## Whether this timer is the authority. A client's timer must not file records.
 ## The server sets this; a client leaves it false and treats its answer as a display, which keeps the HUD on the tick.
 var authoritative: bool = false
@@ -100,18 +85,12 @@ var authoritative: bool = false
 ## A map allowing two routes says so in its zone file ([code]meta.enforce_stages: false[/code]).
 var enforce_stages: bool = true
 
-## Metres moved in one tick that count as an unexplained teleport, stopping a run in progress. 0 = off.
-## Off by default: a host moves players for reasons this timer cannot see. Asked-for teleports are expected for two ticks; see [method expect_teleport].
-var teleport_stop_distance: float = 0.0
-
 ## Rules a pause must clear. See [method pause_checked].
 var pause_rules: bool = true
 
 ## Fastest a player may be moving and still pause, m/s.
 var pause_max_speed: float = 0.5
 
-## Zones the player was inside on the previous tick, by id.
-var _inside: Dictionary[int, GSTimerZone] = {}
 var _inside_next: Dictionary[int, GSTimerZone] = {}  ## [member _inside]'s double buffer; never handed out.
 
 ## Zones entered on this tick. Rebuilt every tick by [method _diff_membership].
@@ -125,21 +104,6 @@ var _effects_next: Dictionary[int, GSTimerZone] = {}
 ## Reused per-tick scratch, so a tick allocates nothing.
 var _found: Array[GSTimerZone] = []
 
-## Ticks the run has been paused for, checked against the style's limit.
-var _pause_ticks: int = 0
-
-## Whether the player was inside the start zone last tick.
-## The run begins when they LEAVE it, which needs the previous tick's answer.
-var _was_in_start: bool = false
-
-## Consecutive grounded ticks, and how long the last grounded stretch was when they left the ground.
-## The start rule asks the second: a player who jumped out was not grounded on that tick.
-var _ground_ticks: int = 0
-var _last_ground_streak: int = 0
-
-## Ticks during which a teleport is expected rather than suspicious.
-var _expect_teleport_ticks: int = 0
-
 ## Where the player was, and how they were moving, when the run was paused.
 var _pause_snapshot: Dictionary = {}
 
@@ -147,7 +111,6 @@ var _pause_snapshot: Dictionary = {}
 var _start_zone: GSTimerZone = null
 
 ## Diagnostic counters.
-var ticks_processed: int = 0
 var runs_started: int = 0
 var runs_finished: int = 0
 
@@ -176,13 +139,10 @@ func bind(set: GSTimerZoneSet, p_tick_rate: int = 128) -> GSResult:
 	return GSResult.success(null)
 
 
-func tick_interval() -> float:
-	return 1.0 / float(tick_rate)
-
-
 ## Advances the timer by one simulated tick.
 ## Call once per simulated tick from the movement loop, never from [code]_process[/code]: a per-frame timer makes a time depend on the monitor.
 func tick(sample: GSTimerSample) -> void:
+	take_back(true)
 	ticks_processed += 1
 
 	if index == null:
@@ -526,6 +486,7 @@ func _style_id() -> StringName:
 
 ## Abandons any run in progress. Idempotent.
 func stop(reason: StringName = REASON_RESET) -> void:
+	take_back()
 	if run.is_active():
 		_stop(reason)
 
@@ -573,10 +534,12 @@ func set_style(new_style: GSTimerStyle) -> bool:
 
 
 func pause() -> bool:
+	take_back()
 	return run.pause()
 
 
 func resume() -> bool:
+	take_back()
 	if run.resume():
 		_pause_ticks = 0
 		return true
@@ -586,6 +549,7 @@ func resume() -> bool:
 ## Pauses the run if the rules allow it, keeping where the player was.
 ## The rules (not in start or end, grounded, nearly still) stop a pause being a free checkpoint or run-up; the snapshot is what [method resume_checked] hands back.
 func pause_checked(sample: GSTimerSample) -> GSResult:
+	take_back()
 	if not run.is_running():
 		return GSResult.fail(GSError.CODE_STATE, "There is no run to pause.")
 	if pause_rules and sample != null:
@@ -617,6 +581,7 @@ func resume_checked() -> GSResult:
 ## Declares that the host is about to move the player, so the move does not stop the
 ## run. See [member teleport_stop_distance].
 func expect_teleport(ticks: int = 2) -> void:
+	take_back()
 	_expect_teleport_ticks = maxi(_expect_teleport_ticks, ticks)
 
 
@@ -638,6 +603,7 @@ func restore_run(restored: GSTimerRun, at: Vector3 = Vector3.ZERO, velocity: Vec
 ## Marks the run as having used a practice checkpoint. Sticky for the rest of the attempt.
 ## On a style that disallows checkpoints the run is abandoned instead, since it can never be filed.
 func note_checkpoint_used() -> void:
+	take_back()
 	if not run.is_active():
 		return
 
@@ -745,6 +711,7 @@ func build_record(
 
 
 func _reset_state(reason: StringName) -> void:
+	take_back()
 	_inside.clear()
 	_entered.clear()
 	_effects.clear()

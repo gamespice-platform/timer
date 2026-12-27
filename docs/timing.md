@@ -82,6 +82,11 @@ manager.tick_player(
     controller.state.pitch
 )
 
+# or every player at once in gs-sim, when they are moved by gs-player-controller: hand each over once, after add_player
+# (the node has `controller.state` and `timer`); false asks for the loop above
+manager.attach_mover(player_id, player)
+if not manager.tick_movers(): ...
+
 # when the run ends
 manager.note_stats(player_id, controller.stats.to_dictionary())
 ```

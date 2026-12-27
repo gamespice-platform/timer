@@ -15,7 +15,10 @@ enum Status {
 	FINISHED,
 }
 
-var status: Status = Status.STOPPED
+var status: Status = Status.STOPPED:
+	set(value):
+		release()
+		status = value
 
 var track: int = GSTimerTrack.MAIN
 
@@ -23,7 +26,12 @@ var track: int = GSTimerTrack.MAIN
 var style_id: StringName = &"normal"
 
 ## Whole ticks accumulated. The trustworthy half of the time.
-var ticks: int = 0
+var ticks: int = 0:
+	get:
+		return ticks if _book == null else _book.counts(_slot)[0]
+	set(value):
+		release()
+		ticks = value
 
 ## Seconds per tick. Fixed for the life of a run.
 ## Stored on the run so a record can say what it was measured at; a mid-map tickrate change would otherwise re-scale runs in progress.
@@ -44,7 +52,12 @@ var splits: Dictionary = {}
 var stage: int = 0
 
 ## Ticks spent paused. Not part of the time; kept so a rule can refuse a long one.
-var paused_ticks: int = 0
+var paused_ticks: int = 0:
+	get:
+		return paused_ticks if _book == null else _book.counts(_slot)[1]
+	set(value):
+		release()
+		paused_ticks = value
 
 ## Whether the player used a practice checkpoint during this attempt. Sticky for the rest of the run.
 ## Clearing it on stopping would let anybody file a record for the last thirty seconds of a map.
@@ -67,10 +80,24 @@ var stats: Dictionary = {}
 
 ## Highest speed seen during the run, in m/s. The one statistic the timer measures
 ## itself, because a HUD wants it and every game has a velocity.
-var max_speed: float = 0.0
+var max_speed: float = 0.0:
+	get:
+		return max_speed if _book == null else _book.speeds(_slot)[0]
+	set(value):
+		release()
+		max_speed = value
 
 ## Sum of per-tick speed, for the average.
-var _speed_sum: float = 0.0
+var _speed_sum: float = 0.0:
+	get:
+		return _speed_sum if _book == null else _book.speeds(_slot)[1]
+	set(value):
+		release()
+		_speed_sum = value
+
+## The gs-sim book counting this run and its row there, or null while the numbers are here. See [GSTimerBook].
+var _book: RefCounted = null
+var _slot: int = -1
 
 ## Horizontal and vertical speed on the tick the run began, m/s. What a start-speed rule
 ## judged, kept on the record so the rule can be checked afterwards.
@@ -80,6 +107,27 @@ var start_speed_z: float = 0.0
 ## Seconds of run time per second of simulated time. 1 for every normal style.
 ## A slow-motion style measures in slowed time, so its runs compare only with each other. Fixed for the life of a run.
 var time_scale: float = 1.0
+
+
+## Leaves the counting to a gs-sim row that starts from this run's numbers.
+func count_in(book: RefCounted, slot: int) -> void:
+	_book = book
+	_slot = slot
+
+
+## Brings the numbers back from gs-sim, whose row then counts no further. Any change to them from script does this.
+func release() -> void:
+	if _book == null:
+		return
+	var book := _book
+	_book = null
+	var counts: PackedInt64Array = book.counts(_slot)
+	var speeds: PackedFloat64Array = book.speeds(_slot)
+	book.detach(_slot)
+	ticks = counts[0]
+	paused_ticks = counts[1]
+	max_speed = speeds[0]
+	_speed_sum = speeds[1]
 
 
 static func make(

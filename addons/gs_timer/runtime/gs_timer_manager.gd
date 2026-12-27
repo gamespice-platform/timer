@@ -152,6 +152,7 @@ var _last_flush_error_msec: int = 0
 
 ## Per-player state, by player id.
 var _players: Dictionary = {}
+var _book := GSTimerBook.new()
 
 
 ## Everything one player needs. Kept together so adding a player is one allocation.
@@ -363,7 +364,7 @@ func set_zones(set: GSTimerZoneSet) -> GSResult:
 	zones = set
 
 	_tier_override = 0
-
+	_book.renew()
 	for id in _players:
 		var player: Player = _players[id]
 		# A new map: a run-out still going belongs to the last one. Written as it stands.
@@ -450,7 +451,6 @@ func styles_in_order() -> Array[GSTimerStyle]:
 	return out
 
 
-
 func add_player(id: StringName, display_name: String) -> GSResult:
 	if _players.has(id):
 		return GSResult.fail(
@@ -512,8 +512,7 @@ func add_player(id: StringName, display_name: String) -> GSResult:
 	_players[id] = player
 
 	if store != null and authoritative:
-		# Not awaited: joining is not held up by a database. The name and the time are
-		# on the row by the time anybody asks for a profile.
+		# Not awaited: joining is not held up by a database.
 		store.note_player(id, display_name, int(Time.get_unix_time_from_system()))
 		_offer_resume(id)
 
@@ -534,7 +533,8 @@ func remove_player(id: StringName) -> bool:
 		return false
 
 	var player: Player = _players[id]
-
+	player.timer.take_back()
+	_book.forget(id)
 	if store != null and authoritative:
 		# Kept for them, if they come back soon enough. Saved before the stop below,
 		# which is what ends it here.
@@ -549,9 +549,7 @@ func remove_player(id: StringName) -> bool:
 		var played := float(Time.get_ticks_msec() - player.joined_msec) / 1000.0
 		store.note_player(id, player.display_name, int(Time.get_unix_time_from_system()), played)
 
-	# Stopped rather than dropped, so anything listening for the end of a run gets
-	# one. A player who disconnects mid-run leaves a run that never ended otherwise,
-	# and whatever was tracking it leaks.
+	# Stopped rather than dropped, so whatever tracks the run hears it end.
 	player.timer.stop(GSTimer.REASON_RESET)
 	_flush_trail(player)
 	player.recorder.discard()
@@ -579,22 +577,13 @@ func player_ids() -> Array:
 	return _players.keys()
 
 
-
 ## Advances one player's timer by one simulated tick.
 ## Once per simulated tick from the movement loop, never from [code]_process[/code] and not twice for a replayed tick.
 func tick_player(
-	id: StringName,
-	position: Vector3,
-	velocity: Vector3,
-	grounded: bool,
-	alive: bool = true,
-	yaw: float = 0.0,
-	pitch: float = 0.0,
-	buttons: int = 0,
-	replay_flags: int = 0
+	id: StringName, position: Vector3, velocity: Vector3, grounded: bool, alive: bool = true,
+	yaw: float = 0.0, pitch: float = 0.0, buttons: int = 0, replay_flags: int = 0
 ) -> void:
 	var found := player(id)
-
 	if found == null:
 		return
 
@@ -613,17 +602,24 @@ func tick_player(
 			found.timer.stop(GSTimer.REASON_AUTO_RESTART)
 			teleport_requested.emit(id, _spawn_zone(found.timer.track), &"auto_restart")
 
-	# Every tick, not only during a run: the recorder keeps the run-up before a start and the
-	# run-out after a finish. [param replay_flags] is the caller's FLAG_DUCKED, FLAG_JUMPED
-	# and FLAG_TELEPORT, which this addon declared from the start and nothing ever wrote.
+	# Every tick, not only during a run: the recorder keeps the run-up and the run-out too.
+	# [param replay_flags] is the caller's FLAG_DUCKED, FLAG_JUMPED and FLAG_TELEPORT.
 	if record_replays:
 		var flags := (GSTimerReplay.FLAG_GROUNDED if grounded else 0) | (replay_flags & (
 			GSTimerReplay.FLAG_DUCKED | GSTimerReplay.FLAG_JUMPED | GSTimerReplay.FLAG_TELEPORT))
 		found.recorder.feed(position, yaw, pitch, flags, buttons)
-		if found.recorder.take_trail_done() and found.pending_replay_record != null:
-			var record := found.pending_replay_record
-			found.pending_replay_record = null
-			_write_replay(found, record)
+		if found.recorder.take_trail_done():
+			write_pending_replay(found)
+
+
+## Every attached player's tick in one call into gs-sim; false when the game must [method tick_player] each itself.
+func tick_movers() -> bool:
+	return _book.tick_movers(self)
+
+
+## Lets [method tick_movers] read player [param id]'s movement off [param mover] until [method remove_player].
+func attach_mover(id: StringName, mover: Node) -> void:
+	_book.movers[id] = mover
 
 
 ## Folds movement statistics into a player's current run. A FINISHED run accepts them too.
@@ -988,6 +984,11 @@ func _points_for(record: GSTimerRecord, best: float, rank: int, finishers: int) 
 func _flush_trail(found: Player) -> void:
 	found.recorder.end_trail()
 	var _done := found.recorder.take_trail_done()
+	write_pending_replay(found)
+
+
+## Writes the replay that waited for its run-out, if there is one.
+func write_pending_replay(found: Player) -> void:
 	if found.pending_replay_record != null:
 		var record := found.pending_replay_record
 		found.pending_replay_record = null
@@ -1260,6 +1261,7 @@ func set_auto_restart(id: StringName, on: bool) -> bool:
 	var found := player(id)
 	if found == null:
 		return false
+	found.timer.take_back()
 	found.auto_restart = on
 	return true
 

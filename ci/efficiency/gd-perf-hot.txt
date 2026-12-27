@@ -20,5 +20,7 @@ addons/gs_timer/ui/gs_timer_hud.gd
 addons/gs_timer/zones/gs_timer_zone_painter.gd
 addons/gs_timer/zones/gs_timer_zone_volume_2d.gd
 addons/gs_timer/zones/gs_timer_zone_volume_3d.gd
+addons/gs_timer/runtime/gs_timer_book.gd
+addons/gs_timer/runtime/gs_timer_state.gd
 # Per-run, per-record and settings paths: the timer has no per-tick work beyond the flush clock.
 cold+: ^(check|_refresh_totals|set_hibernating|_flush_store|from_dict|to_dict|from_dictionary|to_dictionary|describe|summary|load_from|save_to)$

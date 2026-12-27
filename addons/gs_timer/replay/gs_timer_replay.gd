@@ -46,7 +46,19 @@ var time: float = 0.0
 var recorded_at: int = 0
 
 ## One entry per tick: position, yaw, pitch, flags.
-var frames: Array[Frame] = []
+var frames: Array[Frame] = []:
+	get:
+		if _tape != null:
+			_unroll(frames)
+		return frames
+	set(value):
+		_tape = null
+		frames = value
+
+## Where gs-sim records this replay, or null. [member frames] is filled from it when somebody asks for them.
+var _tape: RefCounted = null
+## Frames of the tape already in [member frames].
+var _unrolled: int = 0
 
 ## The frame the timer started on, and the frame it finished on; before and after them are the run-up and run-out.
 ## A ghost then starts at the run-up's speed and does not stop dead on the line. 0 and the last frame for version 1.
@@ -73,13 +85,43 @@ class Frame extends RefCounted:
 		return f
 
 
+## How many frames there are, without unpacking them.
+func frame_count() -> int:
+	return _tape.size() if _tape != null and _unrolled == 0 else frames.size()
+
+
+## Takes the frames gs-sim records from now on.
+func record_to(tape: RefCounted) -> void:
+	_tape = tape
+
+
+func _unroll(into: Array[Frame]) -> void:
+	if _unrolled >= _tape.size():
+		return
+	var positions: PackedVector3Array = _tape.positions(_unrolled)
+	var angles: PackedFloat64Array = _tape.angles(_unrolled)
+	var marks: PackedInt64Array = _tape.marks(_unrolled)
+	for at in positions.size():
+		var frame := Frame.new()
+		frame.position = positions[at]
+		frame.yaw = angles[at * 2]
+		frame.pitch = angles[at * 2 + 1]
+		frame.flags = marks[at * 2]
+		frame.buttons = marks[at * 2 + 1]
+		into.append(frame)
+	_unrolled += positions.size()
+
+
 func duration() -> float:
-	return float(frames.size()) / float(maxi(tick_rate, 1))
+	return float(frame_count()) / float(maxi(tick_rate, 1))
 
 
 func append(
 	position: Vector3, yaw: float, pitch: float, flags: int = 0, buttons: int = 0
 ) -> void:
+	if _tape != null:
+		_tape.push(position, yaw, pitch, flags & ~FLAG_BUTTONS, buttons & 0xFF)
+		return
 	var frame := Frame.new()
 	frame.position = position
 	frame.yaw = yaw
@@ -91,7 +133,7 @@ func append(
 
 ## The last frame of the run itself (the finish), whatever the run-out after it.
 func run_end_frame() -> int:
-	return end_frame if end_frame >= 0 else frames.size() - 1
+	return end_frame if end_frame >= 0 else frame_count() - 1
 
 
 ## Seconds into the replay the timer started, and finished. A ghost raced against a live
@@ -130,7 +172,12 @@ func to_bytes() -> PackedByteArray:
 	_put_string(out, player_name)
 	out.put_u32(clampi(start_frame, 0, 0x7FFFFFFF))
 	out.put_u32(clampi(run_end_frame(), 0, 0x7FFFFFFF))
-	out.put_u32(frames.size())
+	out.put_u32(frame_count())
+	# Unpacked frames may have been edited, so those are packed below.
+	if _tape != null and _unrolled == 0:
+		var packed: PackedByteArray = _tape.encode()
+		out.put_data(packed)
+		return out.data_array
 
 	var previous_x := 0
 	var previous_y := 0
