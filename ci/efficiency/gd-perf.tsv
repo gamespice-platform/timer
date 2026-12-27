@@ -48,7 +48,6 @@ addons/gs_timer/replay/gs_timer_replay_player.gd::describe::untyped_array	1
 addons/gs_timer/replay/gs_timer_replay_recorder.gd::describe::untyped_array	1
 addons/gs_timer/runtime/gs_timer.gd::<members>::untyped_array	1
 addons/gs_timer/runtime/gs_timer.gd::_diff_membership::emit_in_loop	2
-addons/gs_timer/runtime/gs_timer.gd::_rebuild_effects::emit_in_loop	1
 addons/gs_timer/runtime/gs_timer.gd::_request_effects::alloc	1
 addons/gs_timer/runtime/gs_timer.gd::_request_effects::emit_in_loop	1
 addons/gs_timer/runtime/gs_timer.gd::_request_effects::untyped_array	1
@@ -131,9 +130,7 @@ addons/gs_timer/runtime/gs_timer_manager.gd::wipe_player::alloc	3
 addons/gs_timer/runtime/gs_timer_zone_index.gd::<members>::untyped_array	1
 addons/gs_timer/runtime/gs_timer_zone_index.gd::describe::untyped_array	1
 addons/gs_timer/runtime/gs_timer_zone_index.gd::rebuild::alloc	1
-addons/gs_timer/ui/gs_timer_hud.gd::<members>::untyped_array	3
-addons/gs_timer/ui/gs_timer_hud.gd::_draw::untyped_array	1
-addons/gs_timer/ui/gs_timer_hud.gd::_draw_rows::untyped_array	1
+addons/gs_timer/ui/gs_timer_hud.gd::<members>::untyped_array	2
 addons/gs_timer/ui/gs_timer_hud.gd::_rows::alloc	11
 addons/gs_timer/ui/gs_timer_hud.gd::_rows::string_build	2
 addons/gs_timer/ui/gs_timer_hud.gd::_rows::untyped_array	4
@@ -144,7 +141,6 @@ addons/gs_timer/ui/gs_timer_hud.gd::_standing_fragments::alloc	5
 addons/gs_timer/ui/gs_timer_hud.gd::_standing_fragments::string_build	3
 addons/gs_timer/ui/gs_timer_hud.gd::_standing_fragments::untyped_array	2
 addons/gs_timer/ui/gs_timer_hud.gd::_stats_line::string_build	3
-addons/gs_timer/ui/gs_timer_hud.gd::block_size::untyped_array	1
 addons/gs_timer/ui/gs_timer_hud.gd::describe::untyped_array	1
 addons/gs_timer/ui/gs_timer_hud.gd::set_stage_reference::alloc	1
 addons/gs_timer/ui/gs_timer_hud.gd::set_stage_reference::untyped_array	1
