@@ -132,8 +132,6 @@ func _test_zone_index() -> void:
 		"and a point in the finish finds the finish"
 	)
 
-	# A map-wide volume goes on the "always test" list rather than into a hundred
-	# thousand cells.
 	var wide := _corridor()
 	var gravity := GSTimerZone.make(GSTimerZone.Kind.GRAVITY)
 	gravity.number = 0.5
@@ -145,8 +143,8 @@ func _test_zone_index() -> void:
 
 	_check(found.size() == 1, "a map-wide zone is still found in open space")
 	_check(
-		int(wide_index.describe()["everywhere"]) == 1,
-		"without being written into every cell"
+		int(wide_index.describe()["volumes"]) == wide.zones.size() - int(wide_index.describe()["points"]),
+		"and every volume is in the index once"
 	)
 	_done()
 

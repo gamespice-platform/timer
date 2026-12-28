@@ -72,10 +72,7 @@ var _feed: RefCounted = null
 
 
 func _init() -> void:
-	if (
-		get_script() == GSTimerReplayRecorder and GSTimerZoneIndex.native_enabled
-		and ClassDB.class_exists(NATIVE_CLASS)
-	):
+	if get_script() == GSTimerReplayRecorder and ClassDB.class_exists(NATIVE_CLASS):
 		_feed = ClassDB.instantiate(NATIVE_CLASS) as RefCounted
 		_send_limits()
 

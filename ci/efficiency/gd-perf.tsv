@@ -127,9 +127,7 @@ addons/gs_timer/runtime/gs_timer_manager.gd::suggest_time_limit::untyped_array	1
 addons/gs_timer/runtime/gs_timer_manager.gd::title_for::alloc	2
 addons/gs_timer/runtime/gs_timer_manager.gd::title_for::untyped_array	2
 addons/gs_timer/runtime/gs_timer_manager.gd::wipe_player::alloc	3
-addons/gs_timer/runtime/gs_timer_zone_index.gd::<members>::untyped_array	1
 addons/gs_timer/runtime/gs_timer_zone_index.gd::describe::untyped_array	1
-addons/gs_timer/runtime/gs_timer_zone_index.gd::rebuild::alloc	1
 addons/gs_timer/ui/gs_timer_hud.gd::<members>::untyped_array	2
 addons/gs_timer/ui/gs_timer_hud.gd::_rows::alloc	11
 addons/gs_timer/ui/gs_timer_hud.gd::_rows::string_build	2
