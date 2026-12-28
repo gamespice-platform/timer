@@ -18,6 +18,9 @@ var playing: bool = false
 ## Whether playback restarts at the end rather than stopping.
 var looping: bool = true
 
+## The frames and the playback arithmetic, gs-sim's `GSSimGhost`.
+var _ghost: Object = GSNativeHooks.make(&"GSSimGhost", "ghosts do not play")
+
 
 func load_replay(p_replay: GSTimerReplay) -> GSResult:
 	if p_replay == null or p_replay.frames.is_empty():
@@ -51,28 +54,12 @@ func seek(seconds: float) -> void:
 ## Advances playback. [param delta] is a frame time, not a tick.
 ## The one place that takes a frame delta: playback is presentation, not simulation.
 func advance(delta: float) -> void:
-	if not playing or replay == null:
+	if not playing or replay == null or _ghost == null:
 		return
 
-	time += delta * speed
-
-	var total := duration()
-
-	if total <= 0.0:
-		return
-
-	if time > total:
-		if looping:
-			time = fmod(time, total)
-		else:
-			time = total
-			playing = false
-	elif time < 0.0:
-		if looping:
-			time = total + fmod(time, total)
-		else:
-			time = 0.0
-			playing = false
+	var moved: PackedFloat64Array = _ghost.advance(time, delta * speed, duration(), looping)  # perf-lint: allow dynamic_call one call a ghost a frame
+	time = moved[0]
+	playing = moved[1] > 0.0
 
 
 ## The pose at the current time, interpolated between frames.
@@ -82,41 +69,12 @@ func sample() -> GSTimerReplay.Frame:
 
 
 func sample_at(seconds: float) -> GSTimerReplay.Frame:
-	if replay == null or replay.frames.is_empty():
+	if replay == null or _ghost == null:
 		return null
 
-	var exact := seconds * float(replay.tick_rate)
-	var index := int(floor(exact))
-
-	if index < 0:
-		return replay.frames[0].duplicate_frame()
-
-	if index >= replay.frames.size() - 1:
-		return replay.frames[replay.frames.size() - 1].duplicate_frame()
-
-	var a := replay.frames[index]
-	var b := replay.frames[index + 1]
-	var t := exact - float(index)
-
-	# Never across a teleport: the player was put there, not carried, and a blend draws them
-	# flying through the map between the two places for one tick.
-	if b.flags & GSTimerReplay.FLAG_TELEPORT:
-		t = 0.0
-
 	var out := GSTimerReplay.Frame.new()
-	out.position = a.position.lerp(b.position, t)
-
-	# The short way round. A yaw of 179° and one of -179° are two degrees apart, and
-	# lerping them directly spins the model 358° the other way — which reads as the
-	# replay being corrupt rather than as an angle-wrapping bug.
-	out.yaw = a.yaw + wrapf(b.yaw - a.yaw, -180.0, 180.0) * t
-	out.pitch = lerpf(a.pitch, b.pitch, t)
-
-	# Flags are a state, not a quantity: taken from the frame that is actually in
-	# force. Interpolating "grounded" would produce a player who is 40% on the floor.
-	out.flags = a.flags
-
-	return out
+	var found: bool = _ghost.sample(replay, replay.tick_rate, seconds, out)  # perf-lint: allow dynamic_call one call a ghost a frame
+	return out if found else null
 
 
 ## How fast the replayed player was going at [param seconds], in m/s, from the frames on
