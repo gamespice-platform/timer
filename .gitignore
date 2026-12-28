@@ -21,3 +21,5 @@ Thumbs.db
 # gs-sql: the SQL store's suites drive it with gs-sql's drivers. The addon itself
 # reaches a driver duck-typed and does not need it.
 /addons/gs_sql
+# gs-sim: the native library this addon calls (built by its ci/install.sh).
+/addons/gs_sim

@@ -83,7 +83,7 @@ func forget(id: StringName) -> void:
 func _ready_for(manager: GSTimerManager) -> bool:
 	if (
 		manager.zones == null or manager.get_script() != GSTimerManager
-		or not GSTimerZoneIndex.native_enabled or not ClassDB.class_exists(ROWS_CLASS)
+		or not ClassDB.class_exists(ROWS_CLASS)
 	):
 		return false
 	if _zones != manager.zones:

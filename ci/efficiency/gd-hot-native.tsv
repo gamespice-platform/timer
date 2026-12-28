@@ -233,14 +233,12 @@ addons/gs_timer/runtime/gs_timer_manager.gd::would_rank::hot_gdscript	3
 addons/gs_timer/runtime/gs_timer_manager.gd::write_pending_replay::hot_gdscript	4
 addons/gs_timer/runtime/gs_timer_state.gd::take_back::hot_gdscript	23
 addons/gs_timer/runtime/gs_timer_state.gd::tick_interval::hot_gdscript	1
-addons/gs_timer/runtime/gs_timer_zone_index.gd::_cell_of::hot_gdscript	5
-addons/gs_timer/runtime/gs_timer_zone_index.gd::_key::hot_gdscript	1
 addons/gs_timer/runtime/gs_timer_zone_index.gd::first_at::hot_gdscript	7
 addons/gs_timer/runtime/gs_timer_zone_index.gd::is_native::hot_gdscript	1
 addons/gs_timer/runtime/gs_timer_zone_index.gd::of::hot_gdscript	3
-addons/gs_timer/runtime/gs_timer_zone_index.gd::rebuild::hot_gdscript	30
+addons/gs_timer/runtime/gs_timer_zone_index.gd::rebuild::hot_gdscript	13
 addons/gs_timer/runtime/gs_timer_zone_index.gd::spawn_for::hot_gdscript	4
-addons/gs_timer/runtime/gs_timer_zone_index.gd::zones_at::hot_gdscript	21
+addons/gs_timer/runtime/gs_timer_zone_index.gd::zones_at::hot_gdscript	11
 addons/gs_timer/zones/gs_timer_zone_edit_session.gd::_restore::hot_gdscript	8
 addons/gs_timer/zones/gs_timer_zone_edit_session.gd::_step::hot_gdscript	6
 addons/gs_timer/zones/gs_timer_zone_editor.gd::_process::hot_gdscript	15

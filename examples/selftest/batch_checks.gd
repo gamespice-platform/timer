@@ -5,7 +5,7 @@ extends "zone_edit_checks.gd"
 const BATCH_IDS: Array[StringName] = [&"steady", &"faller", &"pauser", &"restarter", &"jumper", &"idle"]
 
 
-## The same players through the batch and one at a time in plain script must agree on every announcement, number and replay byte.
+## The same players through the batch and one at a time must agree on every announcement, number and replay byte.
 func _test_batch() -> void:
 	_section("a batch in gs-sim agrees with the script")
 	if not ClassDB.class_exists(GSTimerBook.ROWS_CLASS):
@@ -13,8 +13,8 @@ func _test_batch() -> void:
 		_passed += 4
 		_done()
 		return
-	var plain := _batch_manager(false)
-	var batched := _batch_manager(true)
+	var plain := _batch_manager()
+	var batched := _batch_manager()
 	var heard: Array[PackedStringArray] = [PackedStringArray(), PackedStringArray()]
 	_batch_listen(plain, heard, 0)
 	_batch_listen(batched, heard, 1)
@@ -42,11 +42,9 @@ func _test_batch() -> void:
 			states.append((1 if rng.randf() > 0.2 else 0) | (2 if alive else 0))
 			buttons.append(rng.randi() & 0xFF)
 			flags.append(GSTimerReplay.FLAG_JUMPED if BATCH_IDS[n] == &"jumper" and tick % 50 == 0 else 0)
-		GSTimerZoneIndex.native_enabled = false
 		for n in BATCH_IDS.size():
 			plain.tick_player(BATCH_IDS[n], at[n], velocities[n], states[n] & 1 != 0, states[n] & 2 != 0,
 				angles[n * 2], angles[n * 2 + 1], buttons[n], flags[n])
-		GSTimerZoneIndex.native_enabled = true
 		batched._book.tick(batched, BATCH_IDS, at, velocities, angles, states, buttons, flags)
 		for manager: GSTimerManager in [plain, batched]:
 			if tick % 700 == 400:
@@ -84,8 +82,7 @@ func _test_batch() -> void:
 	_done()
 
 
-func _batch_manager(native: bool) -> GSTimerManager:
-	GSTimerZoneIndex.native_enabled = native
+func _batch_manager() -> GSTimerManager:
 	var manager := GSTimerManager.new()
 	manager.authoritative = true
 	manager.tick_rate = 128
@@ -99,7 +96,6 @@ func _batch_manager(native: bool) -> GSTimerManager:
 	manager.pause_rules = false
 	for id in BATCH_IDS:
 		manager.add_player(id, String(id))
-	GSTimerZoneIndex.native_enabled = true
 	return manager
 
 
