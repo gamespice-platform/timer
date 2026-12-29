@@ -6,6 +6,14 @@ This GameSpice addon is MIT licensed and built with Claude Code. Three headless 
 
 Time is counted in ticks with sub-tick zone crossings, so a run set on a 64 Hz server is comparable with one set on a 128 Hz server. That lets two servers share a records table. It works in 2D as well as 3D.
 
+## In game
+
+The run clock and start zones in [Airdrift](https://github.com/zees-games/game-airdrift).
+
+| Run clock on the HUD | A start zone |
+| --- | --- |
+| ![Run clock on the HUD](https://raw.githubusercontent.com/zees-games/game-airdrift/main/docs/screenshots/hud-speed-sync.png) | ![A start zone](https://raw.githubusercontent.com/zees-games/game-airdrift/main/docs/screenshots/start-zone.png) |
+
 ## What it does
 
 | Feature | State |
