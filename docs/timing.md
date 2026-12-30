@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # Timing
 
 ## A time is a tick count plus two fractions

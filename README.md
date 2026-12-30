@@ -132,6 +132,7 @@ More in [docs/](docs/README.md): the design reasoning, what each refusal in `can
 - [`docs/testing.md`](docs/testing.md): Testing.
 - [`docs/timing.md`](docs/timing.md): Timing.
 - [`docs/zones.md`](docs/zones.md): Zones, stages and practice.
+- [`docs/history.md`](docs/history.md): The bugs, and how each looked.
 
 ## Used by
 

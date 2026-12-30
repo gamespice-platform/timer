@@ -1,3 +1,5 @@
+<p align="right"><a href="README.md">← Back to docs</a></p>
+
 # The HUD
 
 `GSTimerHud` is the clock, the split, and the speedometer, and it ships no art. It is what a hop player stares at for hours, so it is an overlay rather than a debug readout: it measures everything it draws, packs it into one block, and places that block in `corner` of its own rect with `margin` clear of the edge. The default is the **bottom centre**, under the crosshair, where the genre has put a clock for a long time.
