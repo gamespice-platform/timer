@@ -1,6 +1,6 @@
 @tool
 class_name GSTimerManager
-extends Node
+extends GSSimTimerManagerNode
 
 ## The component a game adds: a timer per player, the map's zones, the styles, the store and the replay recorder, joined up.
 ## One manager, many players, no autoload: players share the zones, index, styles and store; a replay viewer runs a second manager.
@@ -210,19 +210,6 @@ func _ready() -> void:
 		set_styles(GSTimerStyle.defaults())
 
 	set_process(true)
-
-
-## Writes a batching store's pending changes on an interval. The file store keeps
-## records in memory until flushed; see [method GSTimerStoreFile.flush] for what
-## happened when nothing did this.
-func _process(delta: float) -> void:
-	if Engine.is_editor_hint() or store == null:
-		return
-	_flush_elapsed += delta
-	if _flush_elapsed < flush_seconds:
-		return
-	_flush_elapsed = 0.0
-	_flush_store(false)
 
 
 func _notification(what: int) -> void:
@@ -610,11 +597,6 @@ func tick_player(
 		found.recorder.feed(position, yaw, pitch, flags, buttons)
 		if found.recorder.take_trail_done():
 			write_pending_replay(found)
-
-
-## Every attached player's tick in one call into gs-sim; false when the game must [method tick_player] each itself.
-func tick_movers() -> bool:
-	return _book.tick_movers(self)
 
 
 ## Lets [method tick_movers] read player [param id]'s movement off [param mover] until [method remove_player].

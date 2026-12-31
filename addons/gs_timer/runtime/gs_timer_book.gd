@@ -1,5 +1,5 @@
 class_name GSTimerBook
-extends RefCounted
+extends GSSimTimerBookHost
 ## Runs every player's tick in one call into gs-sim, for [method GSTimerManager.tick_movers].
 ##
 ## Most ticks only count: nobody crosses a line, dies or teleports. Those are taken whole in Rust, replay frame
@@ -29,42 +29,6 @@ var _ids: Array[StringName] = []
 var _slots: PackedInt64Array = PackedInt64Array()
 
 
-## One tick of everybody in [member movers]. False when it belongs to the script: nobody attached, no gs-sim, no zones,
-## another movement, or a manager of the game's own.
-func tick_movers(manager: GSTimerManager) -> bool:
-	if movers.is_empty() or not _ready_for(manager) or not _rows.gather(movers, NO_KEYS):
-		return false
-	return tick(
-		manager, _rows.ids(), _rows.positions(), _rows.velocities(), _rows.angles(), _rows.states(), _rows.buttons(),
-		_rows.replay_flags())
-
-
-## One tick of many players: element n of every array is player n; angles are yaw and pitch pairs, [param states] is
-## [constant GROUNDED] and [constant ALIVE] bits. False as [method tick_movers] answers it.
-func tick(
-	manager: GSTimerManager, ids: Array[StringName], positions: PackedVector3Array, velocities: PackedVector3Array,
-	angles: PackedFloat64Array, states: PackedByteArray, buttons: PackedInt64Array, replay_flags: PackedInt64Array
-) -> bool:
-	if not _ready_for(manager):
-		return false
-	_find_slots(ids)
-	var loud: PackedInt64Array = _native.tick(
-		_slots, positions, velocities, angles, states, replay_flags, buttons, manager.record_replays)
-	var fed: PackedInt64Array = _native.fed()
-	for at in range(0, fed.size(), 2):
-		var player := manager.player(ids[fed[at]])
-		player.recorder.note_fed(fed[at + 1])
-		if player.recorder.take_trail_done():
-			manager.write_pending_replay(player)
-
-	for at in loud:
-		manager.tick_player(
-			ids[at], positions[at], velocities[at], states[at] & GROUNDED != 0, states[at] & ALIVE != 0,
-			angles[at * 2], angles[at * 2 + 1], buttons[at], replay_flags[at])
-		_attach(manager, ids[at], at)
-	return true
-
-
 ## Forgets the zones: call after they changed, in place or not.
 func renew() -> void:
 	_zones = null
@@ -89,15 +53,6 @@ func _ready_for(manager: GSTimerManager) -> bool:
 	if _zones != manager.zones:
 		_build(manager)
 	return true
-
-
-func _find_slots(ids: Array[StringName]) -> void:
-	if ids == _ids:
-		return
-	_ids.assign(ids)
-	_slots.resize(ids.size())
-	for at in ids.size():
-		_slots[at] = _slot_of.get(ids[at], -1)
 
 
 func _build(manager: GSTimerManager) -> void:
