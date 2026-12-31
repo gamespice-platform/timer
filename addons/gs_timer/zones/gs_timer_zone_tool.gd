@@ -1,5 +1,5 @@
 class_name GSTimerZoneTool
-extends RefCounted
+extends GSSimTimerZoneTool
 
 ## Zone editing from the player's view, with no UI of its own: what is aimed at, what is being drawn, moved or resized, which
 ## zone is selected and what its parameters are. A panel ([GSTimerZoneMenu], or a host's map editor) reads [method parameters],
@@ -76,37 +76,6 @@ func selected() -> GSTimerZone:
 	return set.get_zone(selected_id) if set != null and selected_id > 0 else null
 
 
-## Casts the aim onto the world. Once a frame while editing.
-func update() -> void:
-	aim_ok = false
-	if not view_fn.is_valid():
-		return
-	view_fn.call(_view)
-	var world: World3D = _view.get("world")
-	if world == null:
-		return
-	if _query == null:
-		_query = PhysicsRayQueryParameters3D.new()
-		_query.collide_with_areas = false
-	var origin: Vector3 = _view["origin"]
-	var direction: Vector3 = _view["direction"]
-	_query.from = origin
-	_query.to = origin + direction * (reach_units * unit_metres)
-	_query.collision_mask = _view.get("mask", 0xFFFFFFFF)
-	_query.exclude = _view.get("exclude", _query.exclude)
-	var hit := world.direct_space_state.intersect_ray(_query)
-	if hit.is_empty():
-		return
-	var at: Vector3 = hit["position"]
-	aim = snap(at)
-	aim_ok = true
-
-
-func snap(at: Vector3) -> Vector3:
-	var step := snap_units * unit_metres
-	return Vector3(snappedf(at.x, step), at.y, snappedf(at.z, step)) if step > 0.0 else at
-
-
 # --- Placing, moving, resizing -----------------------------------------------
 
 ## The one click: a corner while drawing, the drop while moving or resizing.
@@ -175,55 +144,6 @@ func cancel() -> bool:
 		select(0)
 		return true
 	return false
-
-
-## The zone as it would be if clicked now, or null. One reused object: duplicate to keep it.
-func preview_zone() -> GSTimerZone:
-	if mode == Mode.IDLE or not aim_ok:
-		return null
-	if mode == Mode.DRAW:
-		_preview.id = 0
-		_preview.kind = kind
-		_preview.track = track
-		_preview.number = _new_number()
-		_preview.destination = Vector3.ZERO
-		_preview.destination_yaw = 0.0
-		_preview.direction = Vector3(0.0, 10.0, 0.0) if kind == GSTimerZone.Kind.PUSH else Vector3.ZERO
-		_preview.comment = ""
-		_preview.payload = {}
-		if shape == GSTimerZone.Shape.SPHERE:
-			_preview.set_sphere(_first, maxf(Vector2(aim.x - _first.x, aim.z - _first.z).length(), 8.0 * unit_metres))
-		else:
-			_box(_preview, _first, aim)
-		return _preview
-	var zone := selected()
-	if zone == null:
-		return null
-	_preview = zone.duplicate_zone()
-	var lift := Vector3(0.0, _lift * unit_metres, 0.0)
-	if mode == Mode.MOVE:
-		if zone.is_point_kind():
-			_preview.destination = aim + lift
-			return _preview
-		var bottom := zone.centre() - Vector3(0.0, zone.size().y * 0.5, 0.0)
-		var by := aim + lift - bottom
-		_preview.from += by
-		_preview.to += by
-		if zone.destination != Vector3.ZERO and zone.kind != GSTimerZone.Kind.TELEPORT:
-			_preview.destination += by
-	elif zone.shape == GSTimerZone.Shape.SPHERE:
-		_preview.number = maxf(Vector2(aim.x - zone.from.x, aim.z - zone.from.z).length(), 8.0 * unit_metres)
-	else:
-		var low := Vector3(minf(_first.x, aim.x), zone.from.y, minf(_first.z, aim.z))
-		var high := Vector3(maxf(_first.x, aim.x), maxf(zone.to.y + lift.y, zone.from.y + unit_metres), maxf(_first.z, aim.z))
-		_preview.from = low
-		_preview.to = high
-	return _preview
-
-
-func _box(zone: GSTimerZone, a: Vector3, b: Vector3) -> void:
-	var low := minf(a.y, b.y)
-	zone.set_box(Vector3(a.x, low, a.z), Vector3(b.x, low + height_units * unit_metres, b.z))
 
 
 ## Taller or shorter: the half-drawn box, the zone being moved (raised), or the selected one.
@@ -490,10 +410,6 @@ static func step_limited(value: float, delta: float, limit: float, what: String)
 		return {"ok": false, "value": value,
 			"message": "The %s is at its limit (%s); raise the limit or set it to 0." % [what, limit]}
 	return {"ok": true, "value": next, "message": ""}
-
-
-func _new_number() -> float:
-	return number if number > 0.0 else _default_number(kind, track)
 
 
 ## The number a new zone of [param k] on [param p_track] takes.

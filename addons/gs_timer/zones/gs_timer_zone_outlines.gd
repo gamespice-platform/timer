@@ -1,5 +1,5 @@
 class_name GSTimerZoneOutlines
-extends Node3D
+extends GSSimTimerZoneOutlines
 
 ## Every zone drawn as glowing edges in its kind's colour: a zone a runner cannot see is a line they find by failing.
 ##
@@ -27,9 +27,6 @@ const OTHER := Color(0.75, 0.8, 0.85)
 ## A bonus track's start and finish are drawn cooler, to tell it from the main line beside it.
 const BONUS_START := Color(0.2, 0.9, 1.0)
 const BONUS_END := Color(1.0, 0.3, 0.85)
-const SELECTED := Color(1.0, 1.0, 1.0)
-const RING := 24
-
 ## The kinds a player is shown. [member show_all] (an editor) shows every one.
 var drawn_kinds: Array[int] = [
 	GSTimerZone.Kind.START, GSTimerZone.Kind.END, GSTimerZone.Kind.STAGE,
@@ -51,9 +48,6 @@ var marker: AABB = AABB()
 var _core: MultiMeshInstance3D = null
 var _halo: MultiMeshInstance3D = null
 var _zones: GSTimerZoneSet = null
-## Segment ends in pairs, and one colour per segment.
-var _points: PackedVector3Array = PackedVector3Array()
-var _colours: PackedColorArray = PackedColorArray()
 
 
 func _ready() -> void:
@@ -65,26 +59,6 @@ func _ready() -> void:
 func refresh(zones: GSTimerZoneSet) -> void:
 	_zones = zones
 	redraw()
-
-
-## Redraws the last set, after the preview or selection moved.
-func redraw() -> void:
-	_points.clear()
-	_colours.clear()
-	if _zones != null:
-		for zone in _zones.zones:
-			if not show_all and (not zone.kind in drawn_kinds or zone.is_point_kind()):
-				continue
-			if preview != null and preview.id == zone.id:
-				continue
-			var chosen := zone.id == selected_id
-			_add(zone, SELECTED if chosen else colour_for(zone))
-	if preview != null:
-		_add(preview, SELECTED if preview.id > 0 else colour_for(preview))
-	if marker.size != Vector3.ZERO:
-		_box(marker, SELECTED)
-	_fill(_core.multimesh, core_units * unit_metres, 1.0)
-	_fill(_halo.multimesh, halo_units * unit_metres, 0.28)
 
 
 static func colour_for(zone: GSTimerZone) -> Color:
@@ -99,72 +73,6 @@ static func colour_for(zone: GSTimerZone) -> Color:
 ## Edges drawn, for a check.
 func edge_count() -> int:
 	return _core.multimesh.instance_count if _core != null else 0
-
-
-func _add(zone: GSTimerZone, colour: Color) -> void:
-	if zone.is_point_kind():
-		var half := 16.0 * unit_metres
-		_box(AABB(zone.destination - Vector3(half, 0.0, half), Vector3(half * 2.0, half * 4.5, half * 2.0)), colour)
-		_heading(zone.destination, zone.destination_yaw, colour)
-		return
-	if zone.shape == GSTimerZone.Shape.SPHERE:
-		for axis: int in 3:
-			var last := Vector3.ZERO
-			for i in RING + 1:
-				var a := TAU * i / RING
-				var p := Vector3(cos(a), sin(a), 0.0) * zone.number
-				if axis == 1:
-					p = Vector3(p.x, 0.0, p.y)
-				elif axis == 2:
-					p = Vector3(0.0, p.y, p.x)
-				if i > 0:
-					_segment(zone.from + last, zone.from + p, colour)
-				last = p
-	else:
-		var box := AABB(zone.from, zone.to - zone.from).abs()
-		if box.size != Vector3.ZERO:
-			_box(box, colour)
-	# Where a door leads, shown while editing.
-	if show_all and zone.destination != Vector3.ZERO:
-		_segment(zone.destination, zone.destination + Vector3(0.0, 32.0 * unit_metres, 0.0), colour)
-		_heading(zone.destination, zone.destination_yaw, colour)
-
-
-func _heading(at: Vector3, yaw: float, colour: Color) -> void:
-	var up := at + Vector3(0.0, 16.0 * unit_metres, 0.0)
-	var r := deg_to_rad(yaw)
-	_segment(up, up + Vector3(-sin(r), 0.0, -cos(r)) * 40.0 * unit_metres, colour)
-
-
-func _box(box: AABB, colour: Color) -> void:
-	for i in 8:
-		var a := box.get_endpoint(i)
-		# Corner indices differ by one bit along each edge.
-		for bit: int in [1, 2, 4]:
-			if i & bit == 0:
-				_segment(a, box.get_endpoint(i | bit), colour)
-
-
-func _segment(a: Vector3, b: Vector3, colour: Color) -> void:
-	_points.append(a)
-	_points.append(b)
-	_colours.append(colour)
-
-
-func _fill(mm: MultiMesh, thick: float, alpha: float) -> void:
-	mm.instance_count = _colours.size()
-	for i in _colours.size():
-		var a := _points[i * 2]
-		var b := _points[i * 2 + 1]
-		var along := b - a
-		var length := along.length()
-		var basis := Basis.IDENTITY
-		if length > 0.0:
-			basis = Basis(Quaternion(Vector3.RIGHT, along / length))
-		var colour := _colours[i]
-		colour.a = alpha
-		mm.set_instance_transform(i, Transform3D(basis * Basis.from_scale(Vector3(length + thick, thick, thick)), (a + b) * 0.5))
-		mm.set_instance_color(i, colour)
 
 
 func _layer(name_: String, material: Material) -> MultiMeshInstance3D:

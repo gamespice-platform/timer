@@ -1,5 +1,5 @@
 class_name GSTimerZoneEditor
-extends Node
+extends GSSimTimerZoneEditor
 
 ## The whole in-game zone editor for a game to add: the tool, the outlines and, without a host editor, its own menu.
 ##
@@ -172,37 +172,6 @@ func toggle() -> void:
 ## Keys and clicks while open. A host calls it before its own bindings; true when the event was used.
 func handle_input(event: InputEvent) -> bool:
 	return is_open and menu.handle_input(event)
-
-
-## The default view: the viewport's current camera.
-func camera_view(view: Dictionary) -> void:
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
-		view["world"] = null
-		return
-	view["origin"] = camera.global_position
-	view["direction"] = -camera.global_basis.z
-	view["yaw"] = rad_to_deg(camera.global_rotation.y)
-	view["world"] = camera.get_world_3d()
-
-
-func _process(_delta: float) -> void:
-	tool.update()
-	var at := tool.aim if tool.aim_ok else Vector3.INF
-	if not _dirty and at == _last_aim:
-		return
-	var moved_only := not _dirty
-	_dirty = false
-	_last_aim = at
-	if outlines == null or not outlines.is_inside_tree():
-		return
-	# The aim moving matters to a drawing only when one is half done; otherwise it moves the marker.
-	outlines.preview = tool.preview_zone()
-	var half := 4.0 * tool.unit_metres
-	outlines.marker = AABB(tool.aim - Vector3.ONE * half, Vector3.ONE * half * 2.0) if tool.aim_ok else AABB()
-	outlines.redraw()
-	if not moved_only:
-		menu.refresh()
 
 
 func _on_zones(set_: GSTimerZoneSet) -> void:
