@@ -24,13 +24,12 @@ var replay: GSTimerReplay = null
 var recording: bool = false:
 	set(value):
 		recording = value
-		if _feed != null:
-			_feed.set_recording(value)
+		_feed.set_recording(value)
 
 ## Frames dropped because the cap was reached. Non-zero means a truncated replay.
 var overflowed: int = 0:
 	get:
-		return overflowed if _feed == null else _feed.overflowed()
+		return _feed.overflowed()
 
 ## Seconds kept from BEFORE the timer started: the run-up in the start zone, so a ghost or a
 ## bot following the replay starts at the player's speed rather than at zero. 0 for none.
@@ -50,36 +49,24 @@ var teleport_distance: float = 4.0:
 		teleport_distance = value
 		_send_limits()
 
-## The rolling run-up, newest last, capped at pre_roll_seconds.
-var _pre_roll: Array[GSTimerReplay.Frame] = []
-
-## A finished replay still taking its run-out, and how many frames it still wants.
-var _trailing: GSTimerReplay = null
-var _trail_left: int = 0
+## Set when a run-out has ended, until [method take_trail_done] takes it.
 var _trail_done: bool = false
-
-var _last_position: Vector3 = Vector3.ZERO
-var _have_last: bool = false
 
 ## What gs-sim answers a frame with.
 const FED_TRAIL_DONE := 1
 const FED_OVERFLOWED := 2
 
-const NATIVE_CLASS := &"GSSimRunFeed"
-
-## The run-up, the frames and the run-out in gs-sim; null for a subclass or without gs-sim.
-var _feed: RefCounted = null
+## The run-up, the frames and the run-out, in gs-sim.
+var _feed: GSSimRunFeed = GSSimRunFeed.new()
 
 
 func _init() -> void:
-	if get_script() == GSTimerReplayRecorder and ClassDB.class_exists(NATIVE_CLASS):
-		_feed = ClassDB.instantiate(NATIVE_CLASS) as RefCounted
-		_send_limits()
+	_send_limits()
 
 
-## What [GSTimerBook] feeds frames into itself, or null when only [method feed] will do.
+## What [GSTimerBook] feeds frames into itself, or null for a subclass, whose [method feed] must run.
 func native_feed() -> RefCounted:
-	return _feed
+	return _feed if get_script() == GSTimerReplayRecorder else null
 
 
 ## Takes note of what gs-sim answered a frame with.
@@ -91,11 +78,10 @@ func note_fed(told: int) -> void:
 
 
 func _send_limits() -> void:
-	if _feed != null:
-		var rate := maxi(_rate(), 1)
-		_feed.limits(
-			teleport_distance, int(maxf(pre_roll_seconds, 0.0) * float(rate)),
-			int(maxf(max_seconds, 0.1) * float(rate)))
+	var rate := maxi(_rate(), 1)
+	_feed.limits(
+		teleport_distance, int(maxf(pre_roll_seconds, 0.0) * float(rate)),
+		int(maxf(max_seconds, 0.1) * float(rate)))
 
 
 func _warn_full() -> void:
@@ -121,16 +107,11 @@ func begin(
 	replay.recorded_at = int(Time.get_unix_time_from_system())
 
 	# The run-up, so the run starts at the speed the player had when the timer did.
-	if _feed != null:
-		_send_limits()
-		replay.record_to(_feed.begin())
-	for frame in _pre_roll:
-		replay.frames.append(frame)
+	_send_limits()
+	replay.record_to(_feed.begin())
 	replay.start_frame = replay.frame_count()
-	_pre_roll.clear()
 
 	recording = true
-	overflowed = 0
 
 
 ## Takes one frame. Call once per simulated tick while a run is in progress.
@@ -144,57 +125,14 @@ func capture(
 	if not recording or replay == null:
 		return
 
-	if _feed != null:
-		note_fed(_feed.capture(position, yaw, pitch, flags, buttons))
-		return
-
-	if replay.frame_count() >= int(maxf(max_seconds, 0.1) * float(replay.tick_rate)):
-		if overflowed == 0:
-			_warn_full()
-		overflowed += 1
-		return
-
-	replay.append(position, yaw, pitch, flags, buttons)
+	note_fed(_feed.capture(position, yaw, pitch, flags, buttons))
 
 
 ## Every tick, whether or not a run is going: a run takes the frame, a finished replay takes
 ## its run-out, and otherwise the frame goes into the rolling run-up. A move further than
 ## [member teleport_distance] since the last tick is marked as a teleport.
 func feed(position: Vector3, yaw: float, pitch: float, flags: int = 0, buttons: int = 0) -> void:
-	if _feed != null:
-		note_fed(_feed.feed(position, yaw, pitch, flags, buttons))
-		return
-
-	if _have_last and position.distance_to(_last_position) > teleport_distance:
-		flags |= GSTimerReplay.FLAG_TELEPORT
-	_last_position = position
-	_have_last = true
-
-	if recording:
-		capture(position, yaw, pitch, flags, buttons)
-		return
-
-	if _trailing != null:
-		_trailing.append(position, yaw, pitch, flags, buttons)
-		_trail_left -= 1
-		if _trail_left <= 0:
-			_trailing = null
-			_trail_done = true
-		return
-
-	var cap := int(maxf(pre_roll_seconds, 0.0) * float(maxi(_rate(), 1)))
-	if cap <= 0:
-		_pre_roll.clear()
-		return
-	var frame := GSTimerReplay.Frame.new()
-	frame.position = position
-	frame.yaw = yaw
-	frame.pitch = pitch
-	frame.flags = flags
-	frame.buttons = buttons & 0xFF
-	_pre_roll.append(frame)
-	while _pre_roll.size() > cap:
-		_pre_roll.pop_front()
+	note_fed(_feed.feed(position, yaw, pitch, flags, buttons))
 
 
 ## Whether a finished replay has just taken the last of its run-out. True once, then false:
@@ -207,16 +145,13 @@ func take_trail_done() -> bool:
 
 ## Whether a finished replay is still taking its run-out.
 func is_trailing() -> bool:
-	return _trailing != null if _feed == null else _feed.is_trailing()
+	return _feed.is_trailing()
 
 
 ## Stops the run-out where it is: a new run, a player leaving, a map change.
 func end_trail() -> void:
-	if _feed != null and _feed.is_trailing():
+	if _feed.is_trailing():
 		_feed.end_trail()
-		_trail_done = true
-	if _trailing != null:
-		_trailing = null
 		_trail_done = true
 
 
@@ -246,14 +181,8 @@ func finish(time: float) -> GSTimerReplay:
 	replay = null
 
 	# The run-out: the same replay object keeps taking frames for post_roll_seconds.
-	var trail := int(maxf(post_roll_seconds, 0.0) * float(out.tick_rate))
-	if _feed != null:
-		_feed.finish(trail)
-		_send_limits()
-	elif trail > 0:
-		_trailing = out
-		_trail_left = trail
-	_pre_roll.clear()
+	_feed.finish(int(maxf(post_roll_seconds, 0.0) * float(out.tick_rate)))
+	_send_limits()
 
 	return out
 
@@ -262,11 +191,8 @@ func finish(time: float) -> GSTimerReplay:
 func discard() -> void:
 	recording = false
 	replay = null
-	overflowed = 0
-	_pre_roll.clear()
-	if _feed != null:
-		_feed.discard()
-		_send_limits()
+	_feed.discard()
+	_send_limits()
 
 
 func frame_count() -> int:

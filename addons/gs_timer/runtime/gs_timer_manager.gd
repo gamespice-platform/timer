@@ -1184,7 +1184,7 @@ func request_restart(id: StringName) -> GSResult:
 	if found == null:
 		return GSResult.fail(GSError.CODE_INVALID, "No such player: %s." % id)
 	found.timer.stop(GSTimer.REASON_RESET)
-	var zone := _spawn_zone(found.timer.track)
+	var zone: GSTimerZone = _spawn_zone(found.timer.track)
 	teleport_requested.emit(id, zone, &"restart")
 	return GSResult.success(zone)
 
@@ -1277,15 +1277,6 @@ func _offer_resume(id: StringName) -> void:
 		return
 	found.pending_resume = state
 	resume_available.emit(id, state.duplicate(true))
-
-
-func _spawn_zone(track: int) -> GSTimerZone:
-	if zones == null:
-		return null
-	var zone := zones.first_of_kind(GSTimerZone.Kind.SPAWN, track)
-	if zone == null and track != GSTimerTrack.MAIN:
-		zone = zones.first_of_kind(GSTimerZone.Kind.SPAWN, GSTimerTrack.MAIN)
-	return zone
 
 
 static func _vec(v: Vector3) -> Array:

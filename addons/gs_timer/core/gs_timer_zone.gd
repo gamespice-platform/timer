@@ -167,7 +167,7 @@ func contains(point: Vector3) -> bool:
 
 
 ## Distance from [param point] to the surface. Negative inside.
-## The sub-tick crossing time is computed from this; see [method GSTimer._crossing_fraction].
+## The sub-tick crossing time is computed from this; gs-sim does it, in timer_port/transition.rs.
 func signed_distance(point: Vector3) -> float:
 	if shape == Shape.SPHERE:
 		return point.distance_to(from) - number

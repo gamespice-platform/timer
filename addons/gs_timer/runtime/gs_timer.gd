@@ -2,9 +2,8 @@ class_name GSTimer
 extends GSTimerState
 
 ## The timer for one player: starts, splits, finishes, and reports what the map asked for along the way.
+## Starts, splits, finishes, stops, [method expect_teleport] and [method taint] are gs-sim's ([GSTimerState]'s host).
 ## One instance per player; it decides and the host acts; everything is counted in simulated ticks, never the wall clock.
-
-const CHANNEL := "timer"
 
 ## Fired when a run begins. [param run] is live and will keep changing.
 signal run_started(run: GSTimerRun)
@@ -47,23 +46,6 @@ const REASON_PAUSE_EXPIRED := &"pause_expired"
 const REASON_NOCLIP := &"noclip"
 const REASON_AUTO_RESTART := &"auto_restart"
 
-## Zone kinds that ask the HOST to do something the moment the player enters one, through [signal effect_requested].
-## Distinct from [constant EFFECT_KINDS], which describe a condition while inside.
-const REQUEST_KINDS: Array[GSTimerZone.Kind] = [
-	GSTimerZone.Kind.RESPAWN,
-	GSTimerZone.Kind.SLAY,
-	GSTimerZone.Kind.TELEPORT,
-	GSTimerZone.Kind.CUSTOM,
-]
-
-## Kinds whose request means the host is about to move the player. A teleport that
-## follows one is expected; see [member teleport_stop_distance].
-const MOVING_KINDS: Array[GSTimerZone.Kind] = [
-	GSTimerZone.Kind.RESPAWN,
-	GSTimerZone.Kind.TELEPORT,
-	GSTimerZone.Kind.CHECKER,
-]
-
 ## Zone kinds that describe a condition while inside, rather than an event on entry.
 const EFFECT_KINDS: Array[GSTimerZone.Kind] = [
 	GSTimerZone.Kind.FREESTYLE,
@@ -93,12 +75,12 @@ var pause_max_speed: float = 0.5
 
 var _inside_next: Dictionary[int, GSTimerZone] = {}  ## [member _inside]'s double buffer; never handed out.
 
-## Zones entered on this tick. Rebuilt every tick by [method _diff_membership].
+## Zones entered on this tick. Rebuilt every tick by gs-sim.
 var _entered: Array[GSTimerZone] = []
 
 ## The "while inside" zones in force, by kind. Rebuilt only when the set changes.
 var _effects: Dictionary[int, GSTimerZone] = {}
-## Scratch for [method _rebuild_effects]; copied only on change, since [method active_effects] hands [member _effects] out.
+## Scratch for gs-sim; copied only on change, since [method active_effects] hands [member _effects] out.
 var _effects_next: Dictionary[int, GSTimerZone] = {}
 
 ## Reused per-tick scratch, so a tick allocates nothing.
@@ -139,37 +121,6 @@ func bind(set: GSTimerZoneSet, p_tick_rate: int = 128) -> GSResult:
 	return GSResult.success(null)
 
 
-## Asks the host to act on the act-on-entry zones entered this tick.
-## Once on entry, not every tick inside: a respawn that re-fired would fight a host that moves the player over several frames.
-func _request_effects() -> void:
-	if _entered.is_empty():
-		return
-
-	# Iterated over a copy. The host acts synchronously inside the signal and calls
-	# back in — `Playlot._on_effect_requested` teleports, which stops the run —
-	# and a handler that reaches `set_zones` clears the array being walked.
-	var entered: Array = _entered.duplicate()
-
-	for zone: GSTimerZone in entered:
-		# The same track filter the run itself uses. A bonus track's pit must not
-		# respawn somebody attempting the main route past it.
-		if zone.track != track:
-			continue
-
-		if zone.kind == GSTimerZone.Kind.CHECKER:
-			# Only a checker that was not validated sends anybody back, and only during
-			# a run: walking through one with no run going is not skipping anything.
-			if not run.is_active() or run.validated.has(int(zone.number)):
-				continue
-			run.skipped = true
-		elif not (zone.kind in REQUEST_KINDS):
-			continue
-
-		if zone.kind in MOVING_KINDS:
-			expect_teleport()
-		effect_requested.emit(zone)
-
-
 ## The "while you are inside this" zones in force, by [enum GSTimerZone.Kind].
 ## The host applies what it supports; kinds it does not understand are simply not applied.
 func active_effects() -> Dictionary:
@@ -195,161 +146,6 @@ func in_zone(kind: GSTimerZone.Kind) -> bool:
 		if zone.kind == kind and zone.track == track:
 			return true
 	return false
-
-
-func _try_start(sample: GSTimerSample) -> void:
-	if not sample.alive:
-		return
-
-	# Some styles require the player to be on the ground when the run begins, which
-	# stops them building speed outside the start zone and diving through it.
-	if style != null and not style.allow_air_start and not sample.grounded:
-		return
-
-	var refused := _start_refusal(sample)
-	if refused != "":
-		start_refused.emit(refused)
-		return
-
-	var start_zone := _zone_for(GSTimerZone.Kind.START)
-
-	var fraction := 0.0
-
-	if start_zone != null:
-		fraction = _crossing_fraction(
-			start_zone, sample.previous_position, sample.position
-		)
-
-	run = GSTimerRun.make(track, _style_id(), tick_interval())
-	run.time_scale = style.timescale if style != null else 1.0
-	run.begin(fraction)
-	run.start_speed = Vector2(sample.velocity.x, sample.velocity.z).length()
-	run.start_speed_z = sample.velocity.y
-
-	runs_started += 1
-	_pause_ticks = 0
-
-	GSLog.debug(CHANNEL, "run started", {
-		"track": track, "style": String(run.style_id), "offset": fraction
-	})
-
-	run_started.emit(run)
-
-
-## Why leaving the start does not begin a run, or "" if it does.
-## The style's rules, overridden by the start zone's payload ([code]prespeed[/code], [code]no_vertical[/code], [code]ground_seconds[/code]); waived below [member GSTimerStyle.start_rules_below].
-func _start_refusal(sample: GSTimerSample) -> String:
-	if style == null:
-		return ""
-	var payload: Dictionary = _start_zone.payload if _start_zone != null else {}
-	var speed := Vector2(sample.velocity.x, sample.velocity.z).length()
-	if speed <= style.start_rules_below and absf(sample.velocity.y) <= style.start_rules_below:
-		return ""
-
-	var cap := float(payload.get("prespeed", style.start_speed_cap))
-	if cap > 0.0 and speed > cap:
-		return "Too fast leaving the start: %.1f m/s, the limit is %.1f." % [speed, cap]
-
-	var no_vertical := bool(payload.get("no_vertical", style.refuse_vertical_start))
-	if no_vertical and absf(sample.velocity.y) > 0.05:
-		return "Leave the start on the level, not moving up or down."
-
-	var ground_seconds := float(payload.get("ground_seconds", style.start_ground_seconds))
-	if ground_seconds > 0.0:
-		var streak := _ground_ticks if sample.grounded else _last_ground_streak
-		if float(streak) * tick_interval() < ground_seconds:
-			return "Stand in the start for %.1f s before leaving it." % ground_seconds
-
-	return ""
-
-
-func _try_finish(sample: GSTimerSample) -> void:
-	if not run.is_running():
-		return
-
-	var end_zone := _zone_for(GSTimerZone.Kind.END)
-
-	# The fraction of this tick spent REACHING the line, which is the player's and is
-	# added — see GSTimerRun.end_offset. The finishing tick is never counted by
-	# advance(), because the run is FINISHED before it runs.
-	var fraction := 0.0
-
-	if end_zone != null:
-		fraction = _crossing_fraction(
-			end_zone, sample.previous_position, sample.position
-		)
-
-	run.finish(fraction)
-	runs_finished += 1
-
-	GSLog.info(CHANNEL, "run finished", {
-		"track": track,
-		"style": String(run.style_id),
-		"time": run.formatted_time(),
-	})
-
-	run_finished.emit(run)
-
-
-func _try_stage(
-	zone: GSTimerZone, sample: GSTimerSample, number: int
-) -> void:
-	if not run.is_running():
-		return
-
-	var fraction := _crossing_fraction(
-		zone, sample.previous_position, sample.position
-	)
-
-	if run.mark_stage(number, fraction):
-		stage_reached.emit(number, run.split_time(number))
-
-
-## Where along the last tick's movement the player crossed [param zone]'s boundary, 0..1.
-## Linear in the signed distance; the curve of gravity over one tick is micrometres, and re-simulating would have to be identical everywhere.
-func _crossing_fraction(
-	zone: GSTimerZone,
-	from: Vector3,
-	to: Vector3
-) -> float:
-	var d_from := zone.signed_distance(from)
-	var d_to := zone.signed_distance(to)
-
-	# Both ends STRICTLY on one side: no crossing on this segment (teleported in, or a zone thinner than a tick), so nothing is discounted.
-	# Strictly: a distance of exactly zero IS the boundary, neither side. `d <= 0.0` discards the fraction when a round-number step lands on the line.
-	if (d_from > 0.0 and d_to > 0.0) or (d_from < 0.0 and d_to < 0.0):
-		return 0.0
-
-	var span := d_from - d_to
-
-	if absf(span) < 1e-9:
-		return 0.0
-
-	return clampf(d_from / span, 0.0, 1.0)
-
-
-func _zone_for(kind: GSTimerZone.Kind) -> GSTimerZone:
-	return zones.first_of_kind(kind, track) if zones != null else null
-
-
-func _style_id() -> StringName:
-	return style.id if style != null else &"normal"
-
-
-## Abandons any run in progress. Idempotent.
-func stop(reason: StringName = REASON_RESET) -> void:
-	take_back()
-	if run.is_active():
-		_stop(reason)
-
-
-func _stop(reason: StringName) -> void:
-	var stopped := run
-	run = GSTimerRun.make(track, _style_id(), tick_interval())
-	_pause_ticks = 0
-
-	stopped.stop()
-	run_stopped.emit(stopped, reason)
 
 
 ## Switches track. Any run in progress is abandoned.
@@ -430,13 +226,6 @@ func resume_checked() -> GSResult:
 	return GSResult.success(_pause_snapshot.duplicate())
 
 
-## Declares that the host is about to move the player, so the move does not stop the
-## run. See [member teleport_stop_distance].
-func expect_teleport(ticks: int = 2) -> void:
-	take_back()
-	_expect_teleport_ticks = maxi(_expect_teleport_ticks, ticks)
-
-
 ## Puts a saved run back — a player who dropped mid-run returning. The run comes back
 ## PAUSED; the host moves the player to where it was and calls [method resume_checked].
 func restore_run(restored: GSTimerRun, at: Vector3 = Vector3.ZERO, velocity: Vector3 = Vector3.ZERO) -> bool:
@@ -464,12 +253,6 @@ func note_checkpoint_used() -> void:
 		return
 
 	run.used_checkpoints = true
-
-
-## Marks the run as helped by something the game considers disqualifying.
-func taint() -> void:
-	if run.is_active():
-		run.tainted = true
 
 
 ## Whether the finished run may be recorded, and why not if it may not.
