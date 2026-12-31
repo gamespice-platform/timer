@@ -1,5 +1,5 @@
 class_name GSTimerState
-extends RefCounted
+extends GSSimTimerStateHost
 ## What [GSTimer] counts from tick to tick, and the way into gs-sim and back for it.
 ##
 ## While [GSTimerBook] has a timer, the counts live in a gs-sim row. Reading them here reads the row; changing
@@ -100,31 +100,3 @@ func attach_row(book: RefCounted, slot: int, sample: GSTimerSample, best: float,
 	_book_slot = slot
 	_book_sample = sample
 	run.count_in(book, slot)
-
-
-## Brings everything back from gs-sim, the last sample too. Called by whatever changes this timer from script.
-## [param ticking] when the sample already holds the tick about to run: then only where it came from is filled in.
-func take_back(ticking: bool = false) -> void:
-	if _book == null:
-		return
-	var book := _book
-	_book = null
-	run.release()
-	var counts: PackedInt64Array = book.counts(_book_slot)
-	book.detach(_book_slot)
-	_pause_ticks = counts[2]
-	_ground_ticks = counts[3]
-	_last_ground_streak = counts[4]
-	_expect_teleport_ticks = counts[5]
-	ticks_processed = counts[6]
-	if counts[6] == _book_from:
-		return
-	var motion: PackedVector3Array = book.motion(_book_slot)
-	_book_sample.previous_position = motion[0]
-	if ticking:
-		return
-	_book_sample.position = motion[0]
-	_book_sample.velocity = motion[1]
-	_book_sample.grounded = counts[7] != 0
-	_book_sample.alive = counts[8] != 0
-	_book_sample.buttons = counts[9]

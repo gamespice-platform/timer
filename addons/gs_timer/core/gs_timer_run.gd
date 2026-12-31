@@ -1,5 +1,5 @@
 class_name GSTimerRun
-extends RefCounted
+extends GSSimTimerRunHost
 
 ## One attempt at a track: how long it has been going, what it has passed, and what the player did.
 ## Time is whole ticks plus two sub-tick fractions, derived from the simulation, never the wall clock.
@@ -115,21 +115,6 @@ func count_in(book: RefCounted, slot: int) -> void:
 	_slot = slot
 
 
-## Brings the numbers back from gs-sim, whose row then counts no further. Any change to them from script does this.
-func release() -> void:
-	if _book == null:
-		return
-	var book := _book
-	_book = null
-	var counts: PackedInt64Array = book.counts(_slot)
-	var speeds: PackedFloat64Array = book.speeds(_slot)
-	book.detach(_slot)
-	ticks = counts[0]
-	paused_ticks = counts[1]
-	max_speed = speeds[0]
-	_speed_sum = speeds[1]
-
-
 static func make(
 	p_track: int, p_style: StringName, p_tick_interval: float
 ) -> GSTimerRun:
@@ -138,14 +123,6 @@ static func make(
 	run.style_id = p_style
 	run.tick_interval = p_tick_interval
 	return run
-
-
-## The run's elapsed time in seconds, the one place ticks become seconds. Never negative.
-## A run beginning and ending inside one tick would otherwise sort to the top of every leaderboard.
-func time() -> float:
-	return maxf(
-		(float(ticks) - start_offset + end_offset) * tick_interval * time_scale, 0.0
-	)
 
 
 ## The time at a stage, in seconds, or -1 if it has not been reached.
@@ -178,19 +155,6 @@ func section_time(section: int, total_sections: int = 0) -> float:
 		return -1.0
 	return to - from
 
-func is_running() -> bool:
-	return status == Status.RUNNING
-
-
-func is_active() -> bool:
-	return status == Status.RUNNING or status == Status.PAUSED
-
-
-func average_speed() -> float:
-	return _speed_sum / float(ticks) if ticks > 0 else 0.0
-
-
-
 func begin(offset: float) -> void:
 	status = Status.RUNNING
 	ticks = 0
@@ -208,20 +172,6 @@ func begin(offset: float) -> void:
 	_speed_sum = 0.0
 	start_speed = 0.0
 	start_speed_z = 0.0
-
-
-## Advances by one tick. [param speed] feeds the speed statistics.
-func advance(speed: float) -> void:
-	if status == Status.PAUSED:
-		paused_ticks += 1
-		return
-
-	if status != Status.RUNNING:
-		return
-
-	ticks += 1
-	max_speed = maxf(max_speed, speed)
-	_speed_sum += speed
 
 
 func finish(offset: float) -> void:

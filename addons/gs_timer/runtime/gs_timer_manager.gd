@@ -564,41 +564,6 @@ func player_ids() -> Array:
 	return _players.keys()
 
 
-## Advances one player's timer by one simulated tick.
-## Once per simulated tick from the movement loop, never from [code]_process[/code] and not twice for a replayed tick.
-func tick_player(
-	id: StringName, position: Vector3, velocity: Vector3, grounded: bool, alive: bool = true,
-	yaw: float = 0.0, pitch: float = 0.0, buttons: int = 0, replay_flags: int = 0
-) -> void:
-	var found := player(id)
-	if found == null:
-		return
-
-	found.sample.position = position
-	found.sample.velocity = velocity
-	found.sample.grounded = grounded
-	found.sample.alive = alive
-	found.sample.buttons = buttons
-
-	found.timer.tick(found.sample)
-
-	if found.auto_restart and found.timer.run.is_running() and store != null and zones != null:
-		# From the store's cache, never waiting: this runs every tick.
-		var best: Variant = store.peek_best(zones.map_id, found.timer.track, found.timer.run.style_id, id)
-		if best is GSTimerRecord and found.timer.run.time() > (best as GSTimerRecord).time:
-			found.timer.stop(GSTimer.REASON_AUTO_RESTART)
-			teleport_requested.emit(id, _spawn_zone(found.timer.track), &"auto_restart")
-
-	# Every tick, not only during a run: the recorder keeps the run-up and the run-out too.
-	# [param replay_flags] is the caller's FLAG_DUCKED, FLAG_JUMPED and FLAG_TELEPORT.
-	if record_replays:
-		var flags := (GSTimerReplay.FLAG_GROUNDED if grounded else 0) | (replay_flags & (
-			GSTimerReplay.FLAG_DUCKED | GSTimerReplay.FLAG_JUMPED | GSTimerReplay.FLAG_TELEPORT))
-		found.recorder.feed(position, yaw, pitch, flags, buttons)
-		if found.recorder.take_trail_done():
-			write_pending_replay(found)
-
-
 ## Lets [method tick_movers] read player [param id]'s movement off [param mover] until [method remove_player].
 func attach_mover(id: StringName, mover: Node) -> void:
 	_book.movers[id] = mover
