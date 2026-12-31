@@ -1,6 +1,6 @@
 @tool
 class_name GSTimerZoneVolume2D
-extends Node2D
+extends GSSimTimerZone2D
 
 ## The 2D counterpart of [GSTimerZoneVolume3D]: maps a rectangle in the XY plane onto a box unbounded on Z.
 ## Done once here because a wrong third axis is the likeliest way to draw a 2D zone that never fires; see [method GSTimerZone.flatten_for_2d].
@@ -67,16 +67,3 @@ static func _collect_into(node: Node, set: GSTimerZoneSet) -> void:
 
 	for child in node.get_children():
 		_collect_into(child, set)
-
-
-func _draw() -> void:
-	# Editor only. A zone is a rule, not scenery, and a game that wants to show one to
-	# a player draws its own — this is deliberately not a renderer.
-	if not Engine.is_editor_hint():
-		return
-
-	var rectangle := Rect2(-size * 0.5, size)
-	var colour := GSTimerZoneVolume3D.colour_for(kind)
-
-	draw_rect(rectangle, colour)
-	draw_rect(rectangle, Color(colour, 1.0), false, 2.0)
