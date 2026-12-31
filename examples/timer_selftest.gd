@@ -745,9 +745,9 @@ func _test_hud_overlay() -> void:
 
 	# Placement. A `Corner` enum would shadow the GLOBAL Godot enum and make every assignment a parse error pointing at the assignment.
 	hud.corner = GSTimerHud.Placement.BOTTOM_CENTRE
-	var bottom := hud._plate_origin(block)
+	var bottom := hud.plate_origin(block)
 	hud.corner = GSTimerHud.Placement.TOP_LEFT
-	var top := hud._plate_origin(block)
+	var top := hud.plate_origin(block)
 
 	_check(bottom.y > top.y, "the bottom placement is below the top one")
 	_check(bottom.x > top.x, "and the centred one is right of the left one")
@@ -762,7 +762,7 @@ func _test_hud_overlay() -> void:
 	)
 
 	hud.corner = GSTimerHud.Placement.BOTTOM_RIGHT
-	var right := hud._plate_origin(block)
+	var right := hud.plate_origin(block)
 	_check(
 		is_equal_approx(right.x + block.x + hud.margin.x, 1600.0),
 		"and the right-hand one clears the right edge"

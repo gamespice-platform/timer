@@ -49,11 +49,6 @@ func rebuild(set: GSTimerZoneSet) -> void:
 	_build_native()
 
 
-## Whether lookups go to gs-sim: only for this script itself and plain zones.
-func is_native() -> bool:
-	return _native != null
-
-
 ## Leaves [member _native] null when a script of the game's own decides what a zone or this index holds: that rule is kept.
 func _build_native() -> void:
 	if get_script() != GSTimerZoneIndex or not ClassDB.class_exists(NATIVE_CLASS):

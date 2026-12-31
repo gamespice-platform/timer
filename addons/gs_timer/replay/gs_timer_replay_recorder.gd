@@ -64,11 +64,6 @@ func _init() -> void:
 	_send_limits()
 
 
-## What [GSTimerBook] feeds frames into itself, or null for a subclass, whose [method feed] must run.
-func native_feed() -> RefCounted:
-	return _feed if get_script() == GSTimerReplayRecorder else null
-
-
 ## Takes note of what gs-sim answered a frame with.
 func note_fed(told: int) -> void:
 	if told & FED_TRAIL_DONE:

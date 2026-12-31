@@ -87,26 +87,6 @@ static func _collect_into(node: Node, set: GSTimerZoneSet) -> void:
 		_collect_into(child, set)
 
 
-
-## A colour per kind: green starts, red finishes, yellow stages, the convention every zone editor uses.
-static func colour_for(k: GSTimerZone.Kind) -> Color:
-	match k:
-		GSTimerZone.Kind.START:
-			return Color(0.2, 0.9, 0.3, 0.35)
-		GSTimerZone.Kind.END:
-			return Color(0.95, 0.25, 0.25, 0.35)
-		GSTimerZone.Kind.STAGE:
-			return Color(0.95, 0.85, 0.2, 0.35)
-		GSTimerZone.Kind.CHECKPOINT:
-			return Color(0.3, 0.6, 1.0, 0.35)
-		GSTimerZone.Kind.TELEPORT, GSTimerZone.Kind.RESPAWN:
-			return Color(0.7, 0.4, 1.0, 0.35)
-		GSTimerZone.Kind.SLAY, GSTimerZone.Kind.STOP:
-			return Color(0.9, 0.4, 0.1, 0.35)
-		_:
-			return Color(0.6, 0.6, 0.6, 0.25)
-
-
 func _get_configuration_warnings() -> PackedStringArray:
 	var out := PackedStringArray()
 

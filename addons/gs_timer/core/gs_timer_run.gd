@@ -109,12 +109,6 @@ var start_speed_z: float = 0.0
 var time_scale: float = 1.0
 
 
-## Leaves the counting to a gs-sim row that starts from this run's numbers.
-func count_in(book: RefCounted, slot: int) -> void:
-	_book = book
-	_slot = slot
-
-
 static func make(
 	p_track: int, p_style: StringName, p_tick_interval: float
 ) -> GSTimerRun:

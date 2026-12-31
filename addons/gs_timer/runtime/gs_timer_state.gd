@@ -77,26 +77,3 @@ var _book_sample: GSTimerSample = null
 
 func tick_interval() -> float:
 	return 1.0 / float(tick_rate)
-
-
-## Hands the counting to a gs-sim row, from this tick's state on. [GSTimerBook] decides whether this timer may.
-func attach_row(book: RefCounted, slot: int, sample: GSTimerSample, best: float, refresh: int) -> void:
-	take_back()
-	var pause_limit := style.maximum_pause if style != null else 0.0
-	var attached: bool = book.attach(
-		slot,
-		PackedInt64Array([
-			run.status, track, run.ticks, run.paused_ticks, _pause_ticks, _ground_ticks, _last_ground_streak,
-			_expect_teleport_ticks, int(_was_in_start), ticks_processed, refresh]),
-		PackedFloat64Array([
-			run.max_speed, run._speed_sum, pause_limit, teleport_stop_distance, tick_interval(), run.tick_interval,
-			run.time_scale, run.end_offset - run.start_offset, best]),
-		PackedInt64Array(_inside.keys()), PackedInt64Array(run.splits.keys()),
-		PackedInt64Array(run.validated.keys()), sample.previous_position)
-	if not attached:
-		return
-	_book_from = ticks_processed
-	_book = book
-	_book_slot = slot
-	_book_sample = sample
-	run.count_in(book, slot)

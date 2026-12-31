@@ -6,14 +6,11 @@ extends GSSimTimerBookHost
 ## included. A tick that would announce anything is left untouched there and run by [method GSTimerManager.tick_player]
 ## as ever, and the player is handed back to Rust after it. [method GSTimer.take_back] brings the numbers home whenever
 ## script code changes a timer, so nothing outside has to know who holds them.
+##
+## [code]tick[/code], [code]tick_movers[/code], [code]_ready_for[/code] and [code]_attach[/code] are GameSpice Sim's; a subclass may define its own.
 
 const NATIVE_CLASS := &"GSSimRunBook"
 const ROWS_CLASS := &"GSSimRunRows"
-
-const NO_KEYS: Dictionary[StringName, StringName] = {}
-
-const GROUNDED := 1
-const ALIVE := 2
 
 ## Timer id to the game's player: moved by gs-player-controller's [code]GSFpsState[/code] on
 ## [code]controller.state[/code], with a [code]timer[/code] and a [code]replay[/code]. See [method GSTimerManager.attach_mover].
@@ -42,17 +39,6 @@ func forget(id: StringName) -> void:
 		_slot_of.erase(id)
 	_ids.clear()
 	_slots = PackedInt64Array()
-
-
-func _ready_for(manager: GSTimerManager) -> bool:
-	if (
-		manager.zones == null or manager.get_script() != GSTimerManager
-		or not ClassDB.class_exists(ROWS_CLASS)
-	):
-		return false
-	if _zones != manager.zones:
-		_build(manager)
-	return true
 
 
 func _build(manager: GSTimerManager) -> void:
@@ -85,33 +71,3 @@ static func _role(zone: GSTimerZone) -> int:
 		GSTimerZone.Kind.VALIDATOR:
 			return 5
 	return 0
-
-
-## Hands a player to Rust after a tick the script ran. Not done for one whose timer, run, recorder or zones are the
-## game's own: those tick in script every time.
-func _attach(manager: GSTimerManager, id: StringName, at: int) -> void:
-	var player := manager.player(id)
-	# A handler may have removed the player, or changed the map, inside the tick.
-	if player == null or _zones != manager.zones or at >= _slots.size():
-		return
-	var timer := player.timer
-	var feed := player.recorder.native_feed()
-	if (
-		feed == null or timer.get_script() != GSTimer or timer.run.get_script() != GSTimerRun
-		or timer.zones != _zones or timer.index == null or not timer.index.is_native()
-		or player.sample.get_script() != GSTimerSample or player.sample.noclip
-	):
-		return
-	if not _slot_of.has(id):
-		_slot_of[id] = _native.open()
-	_slots[at] = _slot_of[id]
-
-	var best := INF
-	# Asked again every second: a best can change, and so can a style's pause allowance.
-	var refresh := timer.tick_rate if player.auto_restart or timer.run.status == GSTimerRun.Status.PAUSED else 0
-	if player.auto_restart and manager.store != null:
-		var record: Variant = manager.store.peek_best(_zones.map_id, timer.track, timer.run.style_id, id)
-		if record is GSTimerRecord:
-			best = (record as GSTimerRecord).time
-	_native.set_feed(_slots[at], feed)
-	timer.attach_row(_native, _slots[at], player.sample, best, refresh)
