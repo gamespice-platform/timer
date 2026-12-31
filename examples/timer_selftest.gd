@@ -1044,14 +1044,14 @@ func _test_splits_snapshot() -> void:
 
 func _check_splits_delta_text(panel: GSTimerSplitsPanel) -> void:
 	# 1. The delta keeps the tens digit and drops only a leading zero.
-	_check(panel._delta(0.4) == "+0.400", "delta 0.4", panel._delta(0.4))
-	_check(panel._delta(2.3) == "+2.300", "delta 2.3", panel._delta(2.3))
-	_check(panel._delta(12.3) == "+12.300", "delta 12.3 keeps the tens digit", panel._delta(12.3))
-	_check(panel._delta(59.9) == "+59.900", "delta 59.9", panel._delta(59.9))
-	_check(panel._delta(75.0) == "+1:15.000", "delta 75 is minutes", panel._delta(75.0))
-	_check(panel._delta(-0.4) == "-0.400", "delta -0.4", panel._delta(-0.4))
-	_check(panel._delta(-12.3) == "-12.300", "delta -12.3", panel._delta(-12.3))
-	_check(panel._delta(-75.0) == "-1:15.000", "delta -75", panel._delta(-75.0))
+	_check(GSSimTimerSplitsNode.delta_text(0.4) == "+0.400", "delta 0.4", GSSimTimerSplitsNode.delta_text(0.4))
+	_check(GSSimTimerSplitsNode.delta_text(2.3) == "+2.300", "delta 2.3", GSSimTimerSplitsNode.delta_text(2.3))
+	_check(GSSimTimerSplitsNode.delta_text(12.3) == "+12.300", "delta 12.3 keeps the tens digit", GSSimTimerSplitsNode.delta_text(12.3))
+	_check(GSSimTimerSplitsNode.delta_text(59.9) == "+59.900", "delta 59.9", GSSimTimerSplitsNode.delta_text(59.9))
+	_check(GSSimTimerSplitsNode.delta_text(75.0) == "+1:15.000", "delta 75 is minutes", GSSimTimerSplitsNode.delta_text(75.0))
+	_check(GSSimTimerSplitsNode.delta_text(-0.4) == "-0.400", "delta -0.4", GSSimTimerSplitsNode.delta_text(-0.4))
+	_check(GSSimTimerSplitsNode.delta_text(-12.3) == "-12.300", "delta -12.3", GSSimTimerSplitsNode.delta_text(-12.3))
+	_check(GSSimTimerSplitsNode.delta_text(-75.0) == "-1:15.000", "delta -75", GSSimTimerSplitsNode.delta_text(-75.0))
 
 
 func _check_splits_without_run(cmp: Dictionary, best: Dictionary) -> void:
