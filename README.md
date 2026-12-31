@@ -1,6 +1,6 @@
 [![Timer - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/timer/main/docs/banner.png)](https://moddingcommunity.com/a/12-gs-timer)
 
-Speedrun timers for Godot 4: bunny-hop, surf, KZ and anything else run against the clock. Zones a mapper draws, tracks and bonuses, stages and splits, styles, replays, records and leaderboards.
+Speedrun timers for Godot 4.7+: bunny-hop, surf, KZ and anything else run against the clock. Zones a mapper draws, tracks and bonuses, stages and splits, styles, replays, records and leaderboards.
 
 This GameSpice addon is MIT licensed and built with Claude Code. Three headless scenes cover it: `timer_selftest.tscn`, `timer_2d_selftest.tscn` and `timer_records_selftest.tscn` in `examples/`. The run clock of Airdrift, one of the games in [Zee's Games](https://zeesgames.com), is this addon, on live servers. Bug reports go to the [issue tracker](https://github.com/gamespice-platform/timer/issues).
 
@@ -31,7 +31,7 @@ The run clock and start zones in [Airdrift](https://github.com/zees-games/game-a
 
 ## Install / Getting started
 
-1. Get [Godot 4.7](https://godotengine.org/download).
+1. Get [Godot 4.7+](https://godotengine.org/download).
 2. Either use [GameSpice Bootstrap](https://github.com/gamespice-platform/bootstrap), which clones every project and links the addons, or copy `addons/gs_timer/` and [GameSpice Core](https://github.com/gamespice-platform/core)'s `addons/gs_core/` into your project and enable gs-timer in *Project > Project Settings > Plugins*.
 
 Only GameSpice Core is required. [GameSpice Player Controller](https://github.com/gamespice-platform/player-controller), GameSpice Net and GameSpice Server are optional.
