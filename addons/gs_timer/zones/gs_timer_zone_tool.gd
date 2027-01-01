@@ -90,7 +90,7 @@ func primary() -> void:
 				_replace(zone.duplicate_zone())
 			_set_mode(Mode.IDLE)
 		Mode.DRAW:
-			var drawn := preview_zone().duplicate_zone()
+			var drawn: GSTimerZone = preview_zone().duplicate_zone()
 			if drawn.shape == GSTimerZone.Shape.BOX and (
 					drawn.size().x < 8.0 * unit_metres or drawn.size().z < 8.0 * unit_metres):
 				_tell("Too small: move the corners apart.", false)
