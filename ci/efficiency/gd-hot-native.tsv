@@ -44,7 +44,6 @@ addons/gs_timer/core/gs_timer_zone.gd::contains::hot_gdscript	9
 addons/gs_timer/core/gs_timer_zone.gd::duplicate_zone::hot_gdscript	1
 addons/gs_timer/core/gs_timer_zone.gd::fires_on_hull_overlap::hot_gdscript	1
 addons/gs_timer/core/gs_timer_zone.gd::flatten_for_2d::hot_gdscript	3
-addons/gs_timer/core/gs_timer_zone.gd::is_point_kind::hot_gdscript	1
 addons/gs_timer/core/gs_timer_zone.gd::kind_name::hot_gdscript	1
 addons/gs_timer/core/gs_timer_zone.gd::make::hot_gdscript	4
 addons/gs_timer/core/gs_timer_zone.gd::min_thickness::hot_gdscript	4
