@@ -250,7 +250,7 @@ func set_property(object_id: String, key: String, value: Variant) -> bool:
 	var session := tool.session
 	var submit := tool.submit_fn
 	tool.session = null
-	tool.submit_fn = func(op: Dictionary) -> void: caught.append(op)
+	tool.submit_fn = func(op: Dictionary) -> void: caught.append(op)  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 	tool.set_param(StringName(key), value)
 	tool.session = session
 	tool.submit_fn = submit

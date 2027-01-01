@@ -53,7 +53,7 @@ func _ready() -> void:
 	if manager != null and tool.session == null:
 		tool.session = GSTimerZoneEditSession.new(manager)
 	if send_fn.is_valid():
-		tool.submit_fn = func(op: Dictionary) -> void: send_fn.call(GSTimerZoneSync.encode_op(op))
+		tool.submit_fn = func(op: Dictionary) -> void: send_fn.call(GSTimerZoneSync.encode_op(op))  # hot-script: menu editor or admin tool, driven by input. Per-tick work here: WRITE IT IN RUST.
 	tool.zones_fn = zones
 	if not tool.view_fn.is_valid():
 		tool.view_fn = camera_view
