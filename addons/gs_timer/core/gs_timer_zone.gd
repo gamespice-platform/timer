@@ -136,6 +136,7 @@ func flatten_for_2d() -> GSTimerZone:
 	return self
 
 
+# hot-script: rules runs once at load or setup: zone files and the editor. Per-tick work here: WRITE IT IN RUST.
 func is_point_kind() -> bool:
 	return kind in POINT_KINDS
 
