@@ -53,6 +53,8 @@ func seek(seconds: float) -> void:
 
 ## Advances playback. [param delta] is a frame time, not a tick.
 ## The one place that takes a frame delta: playback is presentation, not simulation.
+## A ghost on a course is not stepped here: gs-sim moves it on, samples it and rewinds it itself
+## (`GSSimCourseTick.walk`), and asks a class that overrides one of these methods.
 func advance(delta: float) -> void:
 	if not playing or replay == null or _ghost == null:
 		return
