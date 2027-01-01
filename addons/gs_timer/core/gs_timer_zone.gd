@@ -153,6 +153,7 @@ func size() -> Vector3:
 
 ## Whether [param point] is inside the volume. Half-open on the upper bound.
 ## Two back-to-back stage zones must not both contain the seam between them, or a stage looks skipped.
+# hot-script: hook stock zones are tested in Rust; asked only for a subclass. Per-tick work here: WRITE IT IN RUST.
 func contains(point: Vector3) -> bool:
 	if is_point_kind():
 		return false

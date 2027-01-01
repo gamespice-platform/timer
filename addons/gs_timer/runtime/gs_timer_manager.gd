@@ -560,7 +560,7 @@ func player_count() -> int:
 	return _players.size()
 
 
-func player_ids() -> Array:
+func player_ids() -> Array:  # hot-script: rules runs for a server query or a report. Per-tick work here: WRITE IT IN RUST.
 	return _players.keys()
 
 
