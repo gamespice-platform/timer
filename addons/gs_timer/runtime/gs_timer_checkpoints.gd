@@ -95,6 +95,7 @@ func is_empty() -> bool:
 
 ## Saves the player's current state as a new checkpoint.
 ## Saving does not taint the run, restoring does: the shortcut is the teleport, not the habit of pressing save.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func save(
 	position: Vector3,
 	velocity: Vector3,

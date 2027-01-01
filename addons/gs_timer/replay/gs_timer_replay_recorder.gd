@@ -84,6 +84,7 @@ func _warn_full() -> void:
 
 
 ## Starts a new recording, discarding anything in progress.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func begin(
 	map_id: StringName,
 	track: int,
@@ -110,6 +111,7 @@ func begin(
 
 
 ## Takes one frame. Call once per simulated tick while a run is in progress.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func capture(
 	position: Vector3,
 	yaw: float,

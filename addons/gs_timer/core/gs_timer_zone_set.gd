@@ -293,6 +293,7 @@ func route_problems() -> PackedStringArray:
 ## Zones thin enough that a fast player can pass through one in a single tick. Advisory.
 ## [code]fastest_fall_speed[/code] judges the Y extent; zero means the same as [code]fastest_speed[/code]. See [method GSTimerZone.is_thin_for].
 ## [code]hull_extent[/code] is the player's hull size in metres (zero, the default, ignores it): RESPAWN and TELEPORT zones fire on hull overlap, so they count as that much thicker. Every other kind is judged by its own size.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func thin_zones(
 	fastest_speed: float,
 	tick_rate: int,

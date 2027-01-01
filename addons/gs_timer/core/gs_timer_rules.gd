@@ -49,6 +49,7 @@ static func apply_speed_limit(velocity: Vector3, zone: GSTimerZone) -> Vector3:
 
 ## Applies a [constant GSTimerZone.Kind.PUSH] zone for one tick.
 ## An acceleration, so it composes with friction and gravity; a velocity assignment would cancel a fall through it.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 static func apply_push(
 	velocity: Vector3, zone: GSTimerZone, delta: float
 ) -> Vector3:

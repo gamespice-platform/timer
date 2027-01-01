@@ -109,6 +109,7 @@ var start_speed_z: float = 0.0
 var time_scale: float = 1.0
 
 
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 static func make(
 	p_track: int, p_style: StringName, p_tick_interval: float
 ) -> GSTimerRun:

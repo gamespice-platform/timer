@@ -812,6 +812,7 @@ func _rescore(record: GSTimerRecord, whole_board: bool) -> void:
 
 ## Re-scores every record on one board and re-totals everybody on it.
 ## [param filed] is the record just filed, if any, which gets its new points too.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func rescore_board(
 	map_id: StringName, track: int, style_id: StringName, filed: GSTimerRecord = null,
 	also_refresh: Array = []
@@ -859,6 +860,7 @@ func _refresh_totals(player_ids: Array) -> void:
 
 ## Removes one player's record and puts the board and their total right. What an admin's
 ## "delete that time" means; the store's own [code]remove[/code] only deletes the row.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func remove_record(
 	map_id: StringName, track: int, style_id: StringName, player_id: StringName, stage: int = 0
 ) -> GSResult:

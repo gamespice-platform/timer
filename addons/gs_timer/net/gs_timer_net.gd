@@ -142,6 +142,7 @@ class Finish extends RefCounted:
 
 
 ## Builds the replicated state for a run.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 static func state_of(
 	run: GSTimerRun, server_tick: int, style_index: int
 ) -> RunState:
@@ -157,6 +158,7 @@ static func state_of(
 	return out
 
 
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 static func finish_of(
 	run: GSTimerRun, style_index: int, rank: int
 ) -> Finish:
@@ -174,6 +176,7 @@ static func finish_of(
 
 ## Rebuilds a client-side run from replicated state and the client's own tick.
 ## The client's clock, not the server's, so the HUD advances between packets instead of stepping once per snapshot.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 static func run_from_state(
 	state: RunState, current_tick: int, tick_interval: float, style_id: StringName
 ) -> GSTimerRun:

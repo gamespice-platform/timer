@@ -204,6 +204,7 @@ func fires_on_hull_overlap() -> bool:
 ## Whether a player moving this fast steps clean over the zone between two ticks. Both arguments are metres per tick.
 ## Per axis: the Y extent is judged against the fall speed, a different number on a jumping course.
 ## [code]hull_extent[/code] (metres, default 0 = unchanged) is the player's hull size; it is added to the zone's thickness on every axis, but only for kinds that fire on hull overlap ([method fires_on_hull_overlap]).
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func is_thin_for(
 	horizontal_per_tick: float,
 	vertical_per_tick: float,

@@ -113,6 +113,7 @@ static func from_run(
 
 ## A section of [param run] as its own record: the time between two stage lines.
 ## Null when the run has not crossed both ends of that section.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 static func section_from_run(
 	run: GSTimerRun,
 	section: int,
@@ -148,6 +149,7 @@ func board_key() -> String:
 ## The board key for any board. Stage 0 keeps the original three-part form, so the
 ## key — and the records filename built from the same parts — of every board that
 ## existed before sections did is unchanged.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 static func board_key_of(
 	p_map: StringName, p_track: int, p_style: StringName, p_stage: int = 0
 ) -> String:

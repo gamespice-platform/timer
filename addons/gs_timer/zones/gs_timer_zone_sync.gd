@@ -62,6 +62,7 @@ func feed(chunk: PackedByteArray) -> GSResult:
 	return GSTimerZoneSet.from_json(raw.get_string_from_utf8())
 
 
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 static func encode_op(op: Dictionary) -> PackedByteArray:
 	return JSON.stringify(op).to_utf8_buffer()
 

@@ -37,6 +37,7 @@ static func on(set: GSTimerZoneSet) -> GSTimerZonePainter:
 
 
 ## Starts drawing a zone. Discards a half-drawn one.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func begin(
 	p_kind: GSTimerZone.Kind,
 	p_track: int = GSTimerTrack.MAIN,
@@ -109,6 +110,7 @@ func mark(at: Vector3) -> GSResult:
 
 
 ## Adds a point-kind zone — a track's spawn — at one position.
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func mark_point(
 	at: Vector3, yaw: float = 0.0, p_kind: GSTimerZone.Kind = GSTimerZone.Kind.SPAWN
 ) -> GSResult:

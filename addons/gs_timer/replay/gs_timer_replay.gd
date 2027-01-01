@@ -116,6 +116,7 @@ func duration() -> float:
 	return float(frame_count()) / float(maxi(tick_rate, 1))
 
 
+# hot-script: rules runs on a zone or record event, for the zone editor, or for an overridden run. Per-tick work here: WRITE IT IN RUST.
 func append(
 	position: Vector3, yaw: float, pitch: float, flags: int = 0, buttons: int = 0
 ) -> void:
