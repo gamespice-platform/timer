@@ -18,9 +18,16 @@ var send_fn: Callable = Callable()
 var chunk_bytes: int = 16000
 ## The largest op taken from a client. 0 is no limit.
 var max_op_bytes: int = 64 * 1024
+## How soon a peer's repeated sync is answered again; edits are pushed to it meanwhile. 0 is no limit.
+var sync_interval_ms: int = 2000
+## Milliseconds for that interval: [code]func() -> int[/code]. Unset is the engine's clock.
+var clock_fn: Callable = Callable()
 
-## Peers that asked for the set.
+## Peers that asked for the set, and when each was last answered.
 var _peers: Dictionary = {}
+## The encoded set, so a sync does not compress it again until it changes.
+var _chunks: Array[PackedByteArray] = []
+var _chunks_of: GSTimerZoneSet = null
 
 
 func _init(p_manager: GSTimerManager) -> void:
@@ -34,7 +41,10 @@ func receive(peer_id: int, bytes: PackedByteArray) -> void:
 	if op.is_empty():
 		return
 	if str(op.get("op", "")) == "sync":
-		_peers[peer_id] = true
+		var now := int(clock_fn.call()) if clock_fn.is_valid() else Time.get_ticks_msec()
+		if _peers.has(peer_id) and now - int(_peers[peer_id]) < sync_interval_ms:
+			return
+		_peers[peer_id] = now
 		_send(peer_id, manager.zones)
 		return
 	if not (may_edit_fn.is_valid() and bool(may_edit_fn.call(peer_id))):
@@ -52,6 +62,7 @@ func forget(peer_id: int) -> void:
 
 
 func _on_zones(set_: GSTimerZoneSet) -> void:
+	_chunks_of = null
 	for peer_id: int in _peers:
 		_send(peer_id, set_)
 
@@ -59,5 +70,8 @@ func _on_zones(set_: GSTimerZoneSet) -> void:
 func _send(peer_id: int, set_: GSTimerZoneSet) -> void:
 	if not send_fn.is_valid():
 		return
-	for chunk in GSTimerZoneSync.encode(set_ if set_ != null else GSTimerZoneSet.new(), chunk_bytes):
+	if set_ == null or set_ != _chunks_of:
+		_chunks = GSTimerZoneSync.encode(set_ if set_ != null else GSTimerZoneSet.new(), chunk_bytes)
+		_chunks_of = set_
+	for chunk in _chunks:
 		send_fn.call(peer_id, chunk)

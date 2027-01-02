@@ -149,6 +149,12 @@ func _check_zone_host(manager: GSTimerManager) -> void:
 	var count := manager.zones.zones.size()
 	host.receive(5, GSTimerZoneSync.encode_op({"op": "sync"}))
 	_check(not sent.is_empty(), "a client that asks is sent the server's set")
+	var answered := sent.size()
+	host.receive(5, GSTimerZoneSync.encode_op({"op": "sync"}))
+	_check(sent.size() == answered, "asking again at once is not answered")
+	host.clock_fn = func() -> int: return Time.get_ticks_msec() + host.sync_interval_ms
+	host.receive(5, GSTimerZoneSync.encode_op({"op": "sync"}))
+	_check(sent.size() == answered * 2, "and is once the interval has passed")
 	var drop := GSTimerZoneSync.encode_op({"op": "remove", "id": manager.zones.zones[0].id})
 	host.receive(5, drop)
 	_check(manager.zones.zones.size() == count and replies.size() == 1, "a player without the right is refused")
